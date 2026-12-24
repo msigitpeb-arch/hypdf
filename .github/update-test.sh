@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds an old version of the app and lets it update itself to the bundles in target/bundles.
+# Builds an old version of the app and updates it from its update card to the bundles in target/bundles.
 # Usage: update-test.sh linux-x64|mac-arm64|mac-x64
 set -euo pipefail
 platform="$1"
@@ -26,7 +26,7 @@ offer() {
   TAURI_SIGNING_PRIVATE_KEY="$(cat "$work/test.key")" \
     bash scripts/app.sh signer sign "$new/$2" >/dev/null
   cat > "$new/latest.json" <<JSON
-{ "version": "$version", "platforms": { "$1": {
+{ "version": "$version", "notes": "**Hyper PDF $version** · Test\n\n- **First.** Point", "platforms": { "$1": {
   "signature": "$(cat "$new/$2.sig")", "url": "http://127.0.0.1:8765/$2" } } }
 JSON
   rm "$new/$2.sig"
@@ -52,6 +52,31 @@ reopened() {
   pgrep -x hyper-pdf; pkill -x hyper-pdf; sleep 2
 }
 
+# Presses "Update now" in the lower right corner of the window.
+press_update_linux() {
+  local window
+  window="$(timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' | head -1)"
+  sleep 10; import -window root "screens/$1-card.png"
+  eval "$(xdotool getwindowgeometry --shell "$window")"
+  xdotool mousemove "$((X + WIDTH - 150))" "$((Y + HEIGHT - 64))" click 1
+}
+
+press_update_macos() {
+  osascript <<'APPLESCRIPT'
+tell application "System Events" to tell process "Hyper PDF"
+  repeat with element in (entire contents of window 1)
+    try
+      if role of element is "AXButton" and ((name of element as text) & (description of element as text)) contains "Update now" then
+        click element
+        return "Clicked Update now"
+      end if
+    end try
+  end repeat
+  error "The update card is not there yet."
+end tell
+APPLESCRIPT
+}
+
 test_linux() {
   export DISPLAY=:98 WEBKIT_DISABLE_DMABUF_RENDERER=1
   Xvfb :98 -screen 0 1280x900x24 & sleep 1
@@ -61,6 +86,7 @@ test_linux() {
   offer linux-x86_64 "Hyper-PDF_${version}_amd64.AppImage"
   cp target/dist/bundle/appimage/*.AppImage "$work/Hyper.AppImage"
   "$work/Hyper.AppImage" > screens/update-appimage.log 2>&1 &
+  press_update_linux update-appimage
   await cmp -s "$work/Hyper.AppImage" "$new/Hyper-PDF_${version}_amd64.AppImage"
   reopened update-appimage
 
@@ -70,6 +96,7 @@ test_linux() {
   sudo dpkg -i target/dist/bundle/deb/*.deb
   package="$(dpkg-deb -f target/dist/bundle/deb/*.deb Package)"
   hyper-pdf > screens/update-deb.log 2>&1 &
+  press_update_linux update-deb
   has_version() { [[ "$(dpkg-query -W -f '${Version} ${Status}' "$package")" == "$version install ok installed" ]]; }
   await has_version
   reopened update-deb
@@ -81,6 +108,8 @@ test_macos() {
   offer "darwin-$arch" "Hyper-PDF_${version}_${platform#mac-}.app.tar.gz"
   rm -rf "$app" && cp -R "target/dist/bundle/macos/Hyper PDF.app" /Applications/
   open -a "$app"
+  sleep 10; screencapture -x screens/update-card.png
+  await press_update_macos
   has_version() { [[ "$(defaults read "$app/Contents/Info" CFBundleShortVersionString)" == "$version" ]]; }
   await has_version
   sleep 10; screencapture -x screens/update.png

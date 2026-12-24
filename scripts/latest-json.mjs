@@ -12,9 +12,11 @@ const FILES = {
   'linux-x86_64-deb': 'amd64.deb',
 };
 const published = Object.entries(FILES).filter(([, ending]) => !skipped || !ending.startsWith(skipped));
+// The app shows the part above the install table in its update card.
+const notes = readFileSync(new URL(`../docs/releases/${version}.md`, import.meta.url), 'utf8').split('\n### ')[0].trim();
 const entries = published.map(([platform, ending]) => {
   const file = `Hyper-PDF_${version}_${ending}`;
   return [platform, { signature: readFileSync(`${folder}/${file}.sig`, 'utf8'), url: `${url}/${file}` }];
 });
-const latest = { version, pub_date: new Date().toISOString(), platforms: Object.fromEntries(entries) };
+const latest = { version, notes, pub_date: new Date().toISOString(), platforms: Object.fromEntries(entries) };
 console.log(JSON.stringify(latest, null, 2));

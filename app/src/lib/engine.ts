@@ -136,8 +136,14 @@ export const imagesToPdf = (
   const images = items.map(({ file, rotate }) => ({ file, rotate }));
   return invoke<Report>('images_to_pdf', { images, paper, margin, path });
 };
-/** Looks for a newer version, downloads it and gives its number. */
-export const findUpdate = () => invoke<string | null>('find_update');
+export interface NewVersion {
+  version: string;
+  /** What changed, in Markdown. */
+  notes: string;
+}
+/** Looks for a newer version and downloads it. */
+export const findUpdate = () => invoke<NewVersion | null>('find_update');
+export const showReleaseNotes = () => invoke<void>('show_release_notes');
 export const installUpdate = () => invoke<void>('install_update');
 export const cancel = () => invoke<void>('cancel');
 export const showResult = (inFolder: boolean) => invoke<void>('show_result', { inFolder });

@@ -42,6 +42,7 @@ fn main() {
             jobs::show_result,
             updates::find_update,
             updates::install_update,
+            updates::show_release_notes,
         ])
         .run(tauri::generate_context!());
     if let Err(error) = result {

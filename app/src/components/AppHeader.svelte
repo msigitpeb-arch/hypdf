@@ -12,12 +12,9 @@
   <b>Hyper PDF</b>
   {#await getVersion() then version}<span class="hint">{version}</span>{/await}
   {#if updates.ready}
-    <div aria-live="polite">
-      {#if updates.error}<span class="error">{updates.error}</span>{/if}
-      <button class="secondary" title="Closes the app and opens the new version" onclick={() => updates.install()}>
-        <Icon name="download-simple" />Update to {updates.ready}
-      </button>
-    </div>
+    <button class="secondary" onclick={() => updates.show()}>
+      <Icon name="download-simple" />Update to {updates.ready.version}
+    </button>
   {/if}
 </header>
 
@@ -40,10 +37,7 @@
     font-size: 18px;
   }
 
-  div {
+  button {
     margin-left: auto;
-    display: flex;
-    gap: 12px;
-    align-items: center;
   }
 </style>
