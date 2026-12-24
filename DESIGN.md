@@ -167,8 +167,10 @@ Minimum window 900 × 600, default 1200 × 800.
 - **Home:** search field (max 512px, centred, Ctrl+K), then categories. Grid of 5 columns, 4
   below 1100px, 3 below 960px; gap 24px; content max 1280px.
 - **Form tools** (Merge by file, Split, Compress, Extract): centred panel, 672px.
-- **Page tools** (Merge by page, Split by picking pages, Crop, Delete, Duplicate & Organize):
+- **Page tools** (Merge by page, Split by picking pages, Crop, Delete, Duplicate & Organize,
+  Multi Tool):
   full width up to 1280px. The thumbnails scroll; toolbar and primary button stay in view.
+- **Workflow:** files left, steps right, full width; one column below 1000px.
 
 Only finished tools are shown. No "coming soon" cards.
 
@@ -201,6 +203,8 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 | Extract Pages | `squares-four` |
 | Delete Pages | `trash` |
 | Duplicate & Organize | `files` |
+| PDF Multi Tool | `stack` |
+| Workflow Builder | `flow-arrow` |
 
 ## Components
 
@@ -231,7 +235,16 @@ with a red icon, the reason, and what to do.
 150px wide, 6 per row at the default size, page number badge at the bottom centre. Selected:
 `accent-line` border, Selected background and a check mark. Marked for deletion: red border,
 dimmed page and the word "Delete". Duplicate, rotate and delete appear on hover and focus.
-Click selects, Shift+click selects a range, Ctrl+A all, Delete removes, Ctrl+Z undoes.
+Click selects, Shift+click selects a range, Ctrl+A all, Delete removes, Ctrl+Z undoes,
+Ctrl+Y redoes, R and Shift+R turn, Ctrl+D duplicates. With several files the badge also names
+the file. An empty page is plain white. A white "New file" tag marks where the next file starts.
+
+### Workflow step
+A file row with drag handle, icon, number and name, what the step leaves ("3 files, 24 pages")
+and a remove button; its settings sit below the name. A step that cannot work gets a red border
+and the reason. Compress and Zip have no handle, because they always run last.
+
+The steps are a list, not the node canvas of the reference: every step follows the one before.
 
 ### Segmented control
 Page background, 4px padding; active segment is accent with white text. For two or three
@@ -280,6 +293,8 @@ is saved and the result names the page and the problem.
 | Extract | Page range; one file or one per page |
 | Delete | Page range or click thumbnails; shows how many pages remain |
 | Duplicate & Organize | Drag, duplicate, rotate, delete, undo |
+| Multi Tool | Several files; organize, empty page, new file here, reverse; one PDF, several or a zip; save selected pages |
+| Workflow | Merge, keep, delete, rotate, crop, split, compress, zip; save and open by name |
 
 Crop keeps text as text. BentoPDF's options that turn pages into pictures (flattened crop, DPI
 levels) are left out, because nothing may change without being asked for.
