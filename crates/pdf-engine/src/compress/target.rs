@@ -5,6 +5,7 @@ use mupdf::pdf::{PdfDocument, PdfObject};
 use rayon::prelude::*;
 
 use super::ladder::{Ladder, Variant};
+use super::quality::{Quality, READABLE_SCORE, STRAINED_SCORE};
 use super::{jpx, lossless, masks, scans, shapes, Compressed, Container, SizeLimit};
 use crate::document::to_bytes;
 use crate::monitor::{Monitor, Step};
@@ -12,9 +13,8 @@ use crate::native;
 use crate::package::zip_bytes;
 use crate::{EngineError, Result};
 
-/// Above the weakest pages of a package that was checked by eye and accepted. Look at the
-/// worst areas before lowering it: verification alone does not notice blurred small text.
-const MIN_SCORE: f32 = 0.85;
+/// A limit missed by more than this is worth blurrier scans.
+const ACCEPTED_EXCESS: f32 = 1.15;
 const MAX_SCORE: f32 = 0.998;
 const SEARCH_STEPS: usize = 12;
 /// Stop once the result fills this share of the limit.
@@ -31,7 +31,7 @@ pub enum Outcome {
     Reached {
         bytes: usize,
     },
-    /// The limit would need visible blur; the result is the smallest acceptable one.
+    /// Even blurrier scans would not reach the limit; the result is as close as is sensible.
     TooLarge {
         bytes: usize,
     },
@@ -49,12 +49,7 @@ type Choice<'a> = Vec<(&'a Ladder<'a>, &'a Variant)>;
 pub fn fit(packed: Vec<u8>, limit: SizeLimit, monitor: &Monitor) -> Result<Compressed> {
     let bytes = measure(&packed, limit.container)?;
     if bytes <= limit.bytes {
-        return Ok(Compressed {
-            pdf: packed,
-            outcome: Outcome::Lossless { bytes },
-            images: Vec::new(),
-            redrawn_pages: BTreeSet::new(),
-        });
+        return Ok(Compressed::unchanged(packed, bytes));
     }
     let (mut tidied, mut redrawn_pages) = tidy(&packed, limit.container)?;
     let mut size = measure(&tidied, limit.container)?;
@@ -72,51 +67,113 @@ pub fn fit(packed: Vec<u8>, limit: SizeLimit, monitor: &Monitor) -> Result<Compr
 
 fn tidy(packed: &[u8], container: Container) -> Result<(Vec<u8>, BTreeSet<usize>)> {
     let mut doc = PdfDocument::from_bytes(&native::subset_fonts(packed)?)?;
-    let mut redrawn = shapes::share(&mut doc)?;
+    let mut redrawn = shapes::share(&mut doc, container)?;
     redrawn.extend(masks::shrink(&doc)?);
     let doc = lossless::images_to_jpx(doc)?;
     Ok((write(&doc, container)?, redrawn))
 }
 
-fn fit_scans(
-    packed: &[u8],
-    total: usize,
-    limit: SizeLimit,
+/// Stores everything at a fixed quality, whatever size that gives.
+pub fn at_quality(
+    packed: Vec<u8>,
+    quality: Quality,
+    container: Container,
     monitor: &Monitor,
-) -> Result<(Vec<u8>, Outcome, Vec<ImageQuality>)> {
-    let scans = scans::collect(&PdfDocument::from_bytes(packed)?)?;
-    let ladders: Vec<Ladder<'_>> = scans.par_iter().filter_map(Ladder::new).collect();
+) -> Result<Compressed> {
+    let before = measure(&packed, container)?;
+    let (tidied, redrawn_pages) = tidy(&packed, container)?;
+    let scans = scans::collect(&PdfDocument::from_bytes(&tidied)?)?;
+    let ladders: Vec<_> = scans.par_iter().filter_map(|s| Ladder::new(s, quality)).collect();
     probe(&ladders, monitor)?;
-    let mut budget = limit.bytes;
-    let mut ceiling = MAX_SCORE;
-    let mut step = FIRST_STEP;
-    let mut best: Option<Fitted> = None;
-    for attempt in 1..=MAX_BUILDS {
-        monitor.report(Step::Fit, attempt, MAX_BUILDS)?;
-        let score = highest_score(&ladders, total, budget).min(ceiling);
-        let choice = at_least(&ladders, score);
-        let pdf = build(packed, &choice, limit.container)?;
-        let bytes = measure(&pdf, limit.container)?;
-        let fits = bytes <= limit.bytes;
-        if best.as_ref().is_none_or(|b| b.is_worse_than(bytes, limit.bytes)) {
-            best = Some(Fitted { pdf, bytes, images: qualities(&choice) });
-        }
-        let close = fits && bytes as f32 >= limit.bytes as f32 * CLOSE_ENOUGH;
-        if close || (fits && score >= ceiling - 0.001) || (!fits && score <= MIN_SCORE) {
-            break;
-        }
-        if !fits {
-            // Quality moves in whole levels, so a tiny correction may change nothing.
-            ceiling = (score - step).max(MIN_SCORE);
-            step *= 2.0;
-        }
-        budget = (budget + limit.bytes).saturating_sub(bytes + limit.bytes / 1000);
+    monitor.report(Step::Fit, 1, 1)?;
+    let choice = at_least(&ladders, quality.score);
+    let pdf = build(&tidied, &choice, container)?;
+    let bytes = measure(&pdf, container)?;
+    if bytes >= before {
+        return Ok(Compressed::unchanged(packed, before));
     }
-    let Fitted { pdf, bytes, images } =
-        best.ok_or_else(|| EngineError::Invalid("no result was built".into()))?;
+    let images = qualities(&choice);
+    Ok(Compressed { pdf, outcome: Outcome::Reached { bytes }, images, redrawn_pages })
+}
+
+type Fit = (Vec<u8>, Outcome, Vec<ImageQuality>);
+
+/// Keeps scans readable. Only if that misses the limit by far, they get blurrier, and no
+/// more than it takes to come close.
+fn fit_scans(packed: &[u8], total: usize, limit: SizeLimit, monitor: &Monitor) -> Result<Fit> {
+    let scans = scans::collect(&PdfDocument::from_bytes(packed)?)?;
+    let ladder = |scan| Ladder::new(scan, Quality::READABLE);
+    let ladders: Vec<_> = scans.par_iter().filter_map(ladder).collect();
+    probe(&ladders, monitor)?;
+    let fitter = Fitter { packed, total, ladders: &ladders, container: limit.container, monitor };
+    let mut best = fitter.fit(limit.bytes, READABLE_SCORE)?;
+    let accepted = (limit.bytes as f32 * ACCEPTED_EXCESS) as usize;
+    if best.bytes > accepted {
+        best = fitter.fit(accepted, STRAINED_SCORE)?;
+    }
+    let Fitted { pdf, bytes, images } = best;
     let reached = bytes <= limit.bytes;
     let outcome = if reached { Outcome::Reached { bytes } } else { Outcome::TooLarge { bytes } };
     Ok((pdf, outcome, images))
+}
+
+struct Fitter<'a> {
+    packed: &'a [u8],
+    total: usize,
+    ladders: &'a [Ladder<'a>],
+    container: Container,
+    monitor: &'a Monitor,
+}
+
+impl Fitter<'_> {
+    /// The best quality from `floor` up that fits, or the smallest result if none does.
+    fn fit(&self, limit: usize, floor: f32) -> Result<Fitted> {
+        let mut budget = limit;
+        let mut ceiling = MAX_SCORE;
+        let mut step = FIRST_STEP;
+        let mut best: Option<Fitted> = None;
+        for attempt in 1..=MAX_BUILDS {
+            self.monitor.report(Step::Fit, attempt, MAX_BUILDS)?;
+            let score = self.highest_score(budget, floor).min(ceiling);
+            let choice = at_least(self.ladders, score);
+            let pdf = build(self.packed, &choice, self.container)?;
+            let bytes = measure(&pdf, self.container)?;
+            let fits = bytes <= limit;
+            if best.as_ref().is_none_or(|b| b.is_worse_than(bytes, limit)) {
+                best = Some(Fitted { pdf, bytes, images: qualities(&choice) });
+            }
+            let close = fits && bytes as f32 >= limit as f32 * CLOSE_ENOUGH;
+            if close || (fits && score >= ceiling - 0.001) || (!fits && score <= floor) {
+                break;
+            }
+            if !fits {
+                // Quality moves in whole levels, so a tiny correction may change nothing.
+                ceiling = (score - step).max(floor);
+                step *= 2.0;
+            }
+            budget = (budget + limit).saturating_sub(bytes + limit / 1000);
+        }
+        best.ok_or_else(|| EngineError::Invalid("no result was built".into()))
+    }
+
+    /// The highest common quality whose expected size still fits the budget.
+    fn highest_score(&self, budget: usize, floor: f32) -> f32 {
+        let original: usize = self.ladders.iter().map(|l| l.scan.stored).sum();
+        let expected = |score: f32| {
+            self.total.saturating_sub(original)
+                + self.ladders.iter().map(|l| l.estimate(score)).sum::<usize>()
+        };
+        let (mut low, mut high) = (floor, MAX_SCORE);
+        for _ in 0..SEARCH_STEPS {
+            let middle = (low + high) / 2.0;
+            if expected(middle) <= budget {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        low
+    }
 }
 
 fn probe(ladders: &[Ladder<'_>], monitor: &Monitor) -> Result<()> {
@@ -156,24 +213,6 @@ fn measure(pdf: &[u8], container: Container) -> Result<usize> {
         Container::Pdf => pdf.len(),
         Container::Zip => zip_bytes("document.pdf", pdf)?.len(),
     })
-}
-
-/// The highest common quality whose expected size still fits the budget.
-fn highest_score(ladders: &[Ladder<'_>], total: usize, budget: usize) -> f32 {
-    let original: usize = ladders.iter().map(|l| l.scan.stored).sum();
-    let expected = |score: f32| {
-        total.saturating_sub(original) + ladders.iter().map(|l| l.estimate(score)).sum::<usize>()
-    };
-    let (mut low, mut high) = (MIN_SCORE, MAX_SCORE);
-    for _ in 0..SEARCH_STEPS {
-        let middle = (low + high) / 2.0;
-        if expected(middle) <= budget {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
-    low
 }
 
 fn at_least<'a>(ladders: &'a [Ladder<'a>], score: f32) -> Choice<'a> {

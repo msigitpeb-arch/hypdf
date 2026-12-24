@@ -3,6 +3,7 @@ mod ladder;
 mod lossless;
 mod masks;
 mod png_filter;
+mod quality;
 mod scans;
 mod score;
 mod shapes;
@@ -16,6 +17,7 @@ use crate::monitor::Monitor;
 use crate::{EngineError, Result};
 
 pub(crate) use lossless::repack;
+pub use quality::Preset;
 pub use target::{ImageQuality, Outcome};
 
 /// What the size limit applies to.
@@ -42,10 +44,28 @@ pub struct Compressed {
 }
 
 impl Compressed {
+    fn unchanged(pdf: Vec<u8>, bytes: usize) -> Self {
+        let outcome = Outcome::Lossless { bytes };
+        Self { pdf, outcome, images: Vec::new(), redrawn_pages: BTreeSet::new() }
+    }
+
     /// Zero-based pages that may differ slightly from the source.
     pub fn changed_pages(&self) -> BTreeSet<usize> {
         let scans = self.images.iter().flat_map(|i| i.pages.iter().copied());
         scans.chain(self.redrawn_pages.iter().copied()).collect()
+    }
+
+    /// Whether scans went below the quality at which small text surely stays readable.
+    pub fn is_blurry(&self) -> bool {
+        self.images.first().is_some_and(|image| image.score < quality::READABLE_SCORE)
+    }
+
+    /// Bytes of everything but re-encoded scans and photos.
+    pub fn kept_bytes(&self) -> usize {
+        let (Outcome::Lossless { bytes }
+        | Outcome::Reached { bytes }
+        | Outcome::TooLarge { bytes }) = self.outcome;
+        bytes.saturating_sub(self.images.iter().map(|image| image.bytes).sum())
     }
 }
 
@@ -73,12 +93,23 @@ fn smaller(packed: Vec<u8>, source: Vec<u8>) -> Vec<u8> {
 /// Goes only as far as the limit requires: repack without loss, then drop unused font data
 /// and share repeated outlines, and only then re-encode scans and photos.
 pub fn to_limit(pdf: &[u8], limit: SizeLimit, monitor: &Monitor) -> Result<Compressed> {
-    with_large_stack(|| {
-        let doc = parse(pdf)?;
-        if doc.needs_password()? || doc.page_count()? == 0 {
-            return Err(EngineError::Invalid("the PDF is locked or has no pages".into()));
-        }
-        let packed = lossless::repack(doc)?;
-        target::fit(packed, limit, monitor)
-    })
+    with_large_stack(|| target::fit(repack_open(pdf)?, limit, monitor))
+}
+
+/// Drops unused font data, and stores scans and photos at the quality of `preset`.
+pub fn to_preset(
+    pdf: &[u8],
+    preset: Preset,
+    container: Container,
+    monitor: &Monitor,
+) -> Result<Compressed> {
+    with_large_stack(|| target::at_quality(repack_open(pdf)?, preset.quality(), container, monitor))
+}
+
+fn repack_open(pdf: &[u8]) -> Result<Vec<u8>> {
+    let doc = parse(pdf)?;
+    if doc.needs_password()? || doc.page_count()? == 0 {
+        return Err(EngineError::Invalid("the PDF is locked or has no pages".into()));
+    }
+    lossless::repack(doc)
 }

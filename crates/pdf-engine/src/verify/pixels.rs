@@ -1,8 +1,17 @@
 use crate::edit::EditedPage;
 
 /// Limits for pages with re-encoded scans, in 0-255 colour steps.
-const MAX_SCAN_RMS: f32 = 10.0;
-const MAX_SCAN_SHIFT: f32 = 1.5;
+#[derive(Debug, Clone, Copy)]
+pub struct Allowance {
+    rms: f32,
+    shift: f32,
+}
+
+impl Allowance {
+    pub const READABLE: Self = Self { rms: 10.0, shift: 1.5 };
+    pub const BLURRY: Self = Self { rms: 30.0, shift: 4.0 };
+}
+
 /// A see-through mark makes a renderer blend the whole page, which can round every colour.
 pub const BLEND_ROUNDING: u8 = 1;
 
@@ -65,8 +74,8 @@ impl Difference {
         self.rms == 0.0
     }
 
-    pub fn is_small(self) -> bool {
-        self.rms <= MAX_SCAN_RMS && self.shift <= MAX_SCAN_SHIFT
+    pub fn is_within(self, most: Allowance) -> bool {
+        self.rms <= most.rms && self.shift <= most.shift
     }
 
     pub fn max(self, other: Self) -> Self {

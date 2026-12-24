@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { adviceFor } from '../lib/advice';
   import { showResult, type Report } from '../lib/engine';
   import { formatSize, plural } from '../lib/format';
   import { groupLosses } from '../lib/losses';
@@ -42,7 +43,6 @@
     <p class="hint">
       {#if (limit === undefined || report.packed > 1) && first && report.files.length === 1}{formatSize(first.size)}.{/if}
       {note ?? ''}
-      {#if missed}This is the smallest size that stays readable.{/if}
     </p>
   </div>
 </div>
@@ -61,6 +61,11 @@
       <Icon name="warning" />{plural(report.changedPages, 'page')} with re-encoded scans or photos
     </li>
   {/if}
+  {#if report.blurry}
+    <li class="warn">
+      <Icon name="warning" />Scans and photos are blurrier than in the original. Check small text in them
+    </li>
+  {/if}
   {#each groupLosses(report.losses) as { kind, text, files } (kind)}
     <li class="warn">
       <Icon name="warning" />
@@ -77,6 +82,18 @@
     </li>
   {/each}
 </ul>
+
+{#if missed}
+  <section class="advice">
+    <h3>How to get below {limit}</h3>
+    <p class="hint">
+      Text, fonts, charts and logos take {formatSize(report.kept)} and never change.
+    </p>
+    <ul>
+      {#each adviceFor(report) as text (text)}<li>{text}</li>{/each}
+    </ul>
+  </section>
+{/if}
 
 {#if report.files.length > 1}
   <ul class="files">
@@ -168,6 +185,18 @@
     justify-content: space-between;
     gap: 16px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .advice {
+    border-top: 1px solid var(--line);
+    margin-top: 20px;
+    padding-top: 16px;
+  }
+
+  .advice ul {
+    list-style: disc;
+    margin-top: 12px;
+    padding-left: 20px;
   }
 
   .files {

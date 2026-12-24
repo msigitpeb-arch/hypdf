@@ -18,6 +18,7 @@ use crate::monitor::{Monitor, Step};
 use crate::{EngineError, Result};
 
 use pairs::{match_pages, PagePair, Places};
+use pixels::Allowance;
 pub use pixels::Difference;
 
 const MAX_WORKERS: usize = 8;
@@ -51,6 +52,8 @@ pub struct Issue {
 pub struct VerifyOptions {
     /// Pages with re-encoded scans: small pixel differences are expected there.
     pub changed_pages: BTreeSet<usize>,
+    /// Scans may be blurry, so larger differences are expected on the changed pages.
+    pub blurry: bool,
     /// Unused glyphs were removed: compare font names only, not the embedded data.
     pub fonts_repacked: bool,
     /// How the result was put together, when it is not simply all pages of all sources.
@@ -110,7 +113,11 @@ pub fn verify(
     let checked = checked?;
     for (place, outcome) in checked.iter().enumerate() {
         let index = pairs[place].result;
-        let allowed = options.changed_pages.contains(&index);
+        let allowed = options.changed_pages.contains(&index).then_some(if options.blurry {
+            Allowance::BLURRY
+        } else {
+            Allowance::READABLE
+        });
         report.issues.extend(outcome.failed.iter().map(|c| Issue { page: Some(index), check: *c }));
         let mut worst = outcome.difference;
         note_appearance(&mut report, index, Renderer::MuPdf, worst, allowed);
@@ -133,9 +140,9 @@ fn note_appearance(
     page: usize,
     renderer: Renderer,
     difference: Difference,
-    allowed: bool,
+    allowed: Option<Allowance>,
 ) {
-    if !(difference.is_identical() || allowed && difference.is_small()) {
+    if !(difference.is_identical() || allowed.is_some_and(|most| difference.is_within(most))) {
         report.issues.push(Issue { page: Some(page), check: Check::Appearance(renderer) });
     }
 }
