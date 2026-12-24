@@ -50,7 +50,11 @@
 
 <ul class="facts">
   <li class="good"><Icon name="check" />{plural(report.pages, 'page')} compared{readers}, 0 problems</li>
-  {#if report.changedPages === 0}
+  {#if report.editedPages > 0}
+    <li class="good">
+      <Icon name="check" />{plural(report.editedPages, 'page')} edited. Nothing outside your edits changed
+    </li>
+  {:else if report.changedPages === 0}
     <li class="good"><Icon name="check" />The content of every page looks exactly like the original</li>
   {:else}
     <li class="good"><Icon name="check" />Text, fonts, charts and logos are unchanged</li>

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod editing;
 mod files;
 mod jobs;
 mod outcome;
@@ -22,6 +23,10 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol(pages::SCHEME, pages::serve)
         .invoke_handler(tauri::generate_handler![
             files::open_files,
+            editing::text_lines,
+            editing::select_text,
+            editing::preview_edits,
+            editing::edit,
             jobs::arrange,
             jobs::split,
             jobs::compress,

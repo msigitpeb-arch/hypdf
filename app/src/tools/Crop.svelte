@@ -2,7 +2,7 @@
   import AddFiles from '../components/AddFiles.svelte';
   import CropFrame from '../components/CropFrame.svelte';
   import FileInfo from '../components/FileInfo.svelte';
-  import Icon from '../components/Icon.svelte';
+  import Pager from '../components/Pager.svelte';
   import RangeField from '../components/RangeField.svelte';
   import ToolPage from '../components/ToolPage.svelte';
   import { fits, isCropped, isValid, SIDES, toPoints } from '../lib/crop';
@@ -77,15 +77,7 @@
     <div class="layout">
       <div class="view">
         <CropFrame file={file.id} {page} size={file.pages[page] ?? [595, 842]} bind:margins />
-        <div class="pager">
-          <button class="icon-button" aria-label="Previous page" disabled={page === 0} onclick={() => page--}>
-            <Icon name="caret-left" />
-          </button>
-          <span>Page {page + 1} of {count}</span>
-          <button class="icon-button" aria-label="Next page" disabled={page + 1 >= count} onclick={() => page++}>
-            <Icon name="caret-right" />
-          </button>
-        </div>
+        <Pager bind:page {count} />
       </div>
       <div class="options stack">
         <FileInfo {file} />
@@ -142,16 +134,6 @@
 
   .options {
     min-width: 0;
-  }
-
-  .pager {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    margin-top: 16px;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
   }
 
   .margins {
