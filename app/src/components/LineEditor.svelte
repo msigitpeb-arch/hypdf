@@ -25,9 +25,12 @@
 
   let value = $state(untrack(() => text));
   let side = $state(untrack(() => anchor));
+  let form: HTMLFormElement | null = null;
   let waiting: ReturnType<typeof setTimeout> | undefined;
+  let finished = false;
 
   function changed() {
+    finished = false;
     clearTimeout(waiting);
     waiting = setTimeout(() => preview(value, side), PAUSE);
   }
@@ -39,19 +42,36 @@
     changed();
   }
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
+  function finish() {
+    finished = true;
     clearTimeout(waiting);
     apply(value, side);
   }
 
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    finish();
+  }
+
+  /** Clicking or tabbing elsewhere keeps the new text. A click causes both events. */
+  function leave({ target }: Event) {
+    if (finished || (target instanceof Node && form?.contains(target))) return;
+    if (value === text && side === anchor) cancel();
+    else finish();
+  }
+
   function start(field: HTMLInputElement) {
+    form = field.form;
     field.focus({ preventScroll: true });
-    field.closest('form')?.scrollIntoView({ block: 'nearest' });
+    form?.scrollIntoView({ block: 'nearest' });
   }
 </script>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && cancel()} />
+<svelte:window
+  onkeydown={(event) => event.key === 'Escape' && cancel()}
+  onpointerdown={leave}
+  onfocusin={leave}
+/>
 
 <form
   style:top="{box.bottom * scale + 8}px"
