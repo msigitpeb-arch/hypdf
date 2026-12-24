@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mupdf::pdf::{PdfDocument, PdfObject};
 use rayon::prelude::*;
@@ -6,6 +7,7 @@ use rayon::prelude::*;
 use super::ladder::{Ladder, Variant};
 use super::{jpx, lossless, masks, scans, shapes, Compressed, Container, SizeLimit};
 use crate::document::to_bytes;
+use crate::monitor::{Monitor, Step};
 use crate::native;
 use crate::package::zip_bytes;
 use crate::{EngineError, Result};
@@ -44,7 +46,7 @@ pub struct ImageQuality {
 
 type Choice<'a> = Vec<(&'a Ladder<'a>, &'a Variant)>;
 
-pub fn fit(packed: Vec<u8>, limit: SizeLimit) -> Result<Compressed> {
+pub fn fit(packed: Vec<u8>, limit: SizeLimit, monitor: &Monitor) -> Result<Compressed> {
     let bytes = measure(&packed, limit.container)?;
     if bytes <= limit.bytes {
         return Ok(Compressed {
@@ -63,7 +65,7 @@ pub fn fit(packed: Vec<u8>, limit: SizeLimit) -> Result<Compressed> {
     let (pdf, outcome, images) = if bytes <= limit.bytes {
         (tidied, Outcome::Reached { bytes }, Vec::new())
     } else {
-        fit_scans(&tidied, bytes, limit)?
+        fit_scans(&tidied, bytes, limit, monitor)?
     };
     Ok(Compressed { pdf, outcome, images, redrawn_pages })
 }
@@ -80,15 +82,17 @@ fn fit_scans(
     packed: &[u8],
     total: usize,
     limit: SizeLimit,
+    monitor: &Monitor,
 ) -> Result<(Vec<u8>, Outcome, Vec<ImageQuality>)> {
     let scans = scans::collect(&PdfDocument::from_bytes(packed)?)?;
     let ladders: Vec<Ladder<'_>> = scans.par_iter().filter_map(Ladder::new).collect();
-    ladders.par_iter().for_each(Ladder::probe);
+    probe(&ladders, monitor)?;
     let mut budget = limit.bytes;
     let mut ceiling = MAX_SCORE;
     let mut step = FIRST_STEP;
     let mut best: Option<Fitted> = None;
-    for _ in 0..MAX_BUILDS {
+    for attempt in 1..=MAX_BUILDS {
+        monitor.report(Step::Fit, attempt, MAX_BUILDS)?;
         let score = highest_score(&ladders, total, budget).min(ceiling);
         let choice = at_least(&ladders, score);
         let pdf = build(packed, &choice, limit.container)?;
@@ -113,6 +117,16 @@ fn fit_scans(
     let reached = bytes <= limit.bytes;
     let outcome = if reached { Outcome::Reached { bytes } } else { Outcome::TooLarge { bytes } };
     Ok((pdf, outcome, images))
+}
+
+fn probe(ladders: &[Ladder<'_>], monitor: &Monitor) -> Result<()> {
+    let done = AtomicUsize::new(0);
+    ladders.par_iter().try_for_each(|ladder| {
+        monitor.check()?;
+        ladder.probe();
+        let done = done.fetch_add(1, Ordering::Relaxed) + 1;
+        monitor.report(Step::Compress, done, ladders.len())
+    })
 }
 
 struct Fitted {

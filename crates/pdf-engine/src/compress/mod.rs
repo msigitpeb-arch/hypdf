@@ -11,9 +11,8 @@ mod target;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use mupdf::pdf::PdfDocument;
-
-use crate::document::{open, with_large_stack};
+use crate::document::{open, parse, with_large_stack};
+use crate::monitor::Monitor;
 use crate::{EngineError, Result};
 
 pub use target::{ImageQuality, Outcome};
@@ -58,13 +57,13 @@ pub fn lossless(path: &Path) -> Result<Vec<u8>> {
 
 /// Goes only as far as the limit requires: repack without loss, then drop unused font data
 /// and share repeated outlines, and only then re-encode scans and photos.
-pub fn to_limit(pdf: &[u8], limit: SizeLimit) -> Result<Compressed> {
+pub fn to_limit(pdf: &[u8], limit: SizeLimit, monitor: &Monitor) -> Result<Compressed> {
     with_large_stack(|| {
-        let doc = PdfDocument::from_bytes(pdf)?;
+        let doc = parse(pdf)?;
         if doc.needs_password()? || doc.page_count()? == 0 {
             return Err(EngineError::Invalid("the PDF is locked or has no pages".into()));
         }
         let packed = lossless::repack(doc)?;
-        target::fit(packed, limit)
+        target::fit(packed, limit, monitor)
     })
 }

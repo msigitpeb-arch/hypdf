@@ -1,12 +1,15 @@
+pub mod arrange;
 pub mod compress;
 mod document;
 mod error;
 mod flate;
 pub mod merge;
+pub mod monitor;
 mod native;
 mod object;
 pub mod output;
 pub mod package;
+pub mod preview;
 pub mod verify;
 mod xref_stream;
 

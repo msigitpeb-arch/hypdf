@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use mupdf::pdf::PdfDocument;
 use mupdf::Outline;
 
+use super::pairs::Places;
 use crate::document::open;
 use crate::Result;
 
@@ -23,6 +24,35 @@ pub fn preserved(sources: &[PathBuf], starts: &[usize], result: &PdfDocument) ->
         }
     }
     Ok(true)
+}
+
+/// Bookmarks to pages in the result are all there, in order, and point at those pages.
+pub fn follow_pages(sources: &[PathBuf], places: &Places, result: &PdfDocument) -> Result<bool> {
+    let mut expected = Vec::new();
+    for (file, path) in sources.iter().enumerate() {
+        collect(&open(path)?.outlines()?, &|page| places.of(file, page), &mut expected);
+    }
+    let mut found = Vec::new();
+    let after = result.outlines()?;
+    if sources.len() == 1 {
+        collect(&after, &Some, &mut found);
+    } else {
+        after.iter().for_each(|file| collect(&file.down, &Some, &mut found));
+    }
+    Ok(expected == found)
+}
+
+fn collect(
+    items: &[Outline],
+    place: &dyn Fn(usize) -> Option<usize>,
+    found: &mut Vec<(String, usize)>,
+) {
+    for item in items {
+        if let Some(place) = page(item).and_then(place) {
+            found.push((item.title.clone(), place));
+        }
+        collect(&item.down, place, found);
+    }
 }
 
 fn page(entry: &Outline) -> Option<usize> {

@@ -10,6 +10,7 @@ use mupdf::pdf::{PdfDocument, PdfObject};
 use crate::document::{open, to_bytes_merging_duplicates, with_large_stack};
 use crate::object::get;
 use crate::{EngineError, Result};
+pub(crate) use catalog::is_signed;
 use catalog::CatalogParts;
 use copier::Copier;
 
@@ -20,6 +21,7 @@ pub enum Warning {
     AccessibilityTagsDropped(PathBuf),
     ScriptsDropped(PathBuf),
     XfaFormDropped(PathBuf),
+    PageLabelsDropped(PathBuf),
 }
 
 #[derive(Debug)]
@@ -41,12 +43,23 @@ pub fn merge_to_bytes(sources: &[PathBuf]) -> Result<(Vec<u8>, MergeReport)> {
         return Err(EngineError::Invalid("no PDF selected".into()));
     }
     with_large_stack(|| {
-        let mut merger = Merger::new()?;
-        for path in sources {
-            merger.append(path)?;
-        }
-        merger.finish()
+        let docs = sources.iter().map(|path| open(path)).collect::<Result<_>>()?;
+        let (target, warnings) = assemble_parts(sources, docs)?;
+        let pages = usize::try_from(target.page_count()?).unwrap_or_default();
+        Ok((to_bytes_merging_duplicates(&target)?, MergeReport { pages, warnings }))
     })
+}
+
+/// Joins documents opened from `paths` into a new one.
+pub(crate) fn assemble_parts(
+    paths: &[PathBuf],
+    docs: Vec<PdfDocument>,
+) -> Result<(PdfDocument, Vec<Warning>)> {
+    let mut merger = Merger::new()?;
+    for (path, doc) in paths.iter().zip(docs) {
+        merger.append(path, doc)?;
+    }
+    merger.finish()
 }
 
 struct Merger {
@@ -75,8 +88,7 @@ impl Merger {
         })
     }
 
-    fn append(&mut self, path: &Path) -> Result<()> {
-        let source = open(path)?;
+    fn append(&mut self, path: &Path, source: PdfDocument) -> Result<()> {
         let count = source.page_count()?;
         let first_object = self.target.xref_len()?;
         let mut part = Part { path, copier: Copier::default(), source };
@@ -93,7 +105,7 @@ impl Merger {
         Ok(())
     }
 
-    fn finish(mut self) -> Result<(Vec<u8>, MergeReport)> {
+    fn finish(mut self) -> Result<(PdfDocument, Vec<Warning>)> {
         self.page_root.dict_put("Kids", self.kids)?;
         self.page_root.dict_put("Count", PdfObject::new_int(self.pages)?)?;
         let mut catalog = self.target.catalog()?;
@@ -102,10 +114,6 @@ impl Merger {
         if self.target.page_count()? != self.pages {
             return Err(EngineError::Invalid("merged page count does not match".into()));
         }
-        let report = MergeReport {
-            pages: usize::try_from(self.pages).unwrap_or_default(),
-            warnings: self.warnings,
-        };
-        Ok((to_bytes_merging_duplicates(&self.target)?, report))
+        Ok((self.target, self.warnings))
     }
 }

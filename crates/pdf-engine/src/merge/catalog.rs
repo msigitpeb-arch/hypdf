@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use mupdf::pdf::{PdfDocument, PdfObject};
 
 use super::{Part, Warning};
-use crate::object::{flatten_name_tree, get, get_path, int, items};
+use crate::object::{flatten_name_tree, get, get_path, items};
 use crate::Result;
 
 const LAYER_LISTS: [&str; 6] = ["ON", "OFF", "Order", "AS", "Locked", "RBGroups"];
@@ -58,6 +58,14 @@ impl CatalogParts {
     }
 }
 
+pub fn is_signed(catalog: &PdfObject) -> Result<bool> {
+    let flags = get_path(catalog, &["AcroForm", "SigFlags"])?;
+    Ok(match flags {
+        Some(flags) if flags.is_number()? => flags.as_int()? & 1 != 0,
+        _ => false,
+    })
+}
+
 fn warn_about_losses(
     catalog: &PdfObject,
     part: &Part<'_>,
@@ -65,12 +73,15 @@ fn warn_about_losses(
 ) -> Result<()> {
     let path = || part.path.to_path_buf();
     if let Some(form) = get(catalog, "AcroForm")? {
-        if int(&form, "SigFlags")?.unwrap_or(0) & 1 != 0 {
+        if is_signed(catalog)? {
             warnings.push(Warning::SignatureInvalidated(path()));
         }
         if get(&form, "XFA")?.is_some() {
             warnings.push(Warning::XfaFormDropped(path()));
         }
+    }
+    if get(catalog, "PageLabels")?.is_some() {
+        warnings.push(Warning::PageLabelsDropped(path()));
     }
     if get(catalog, "StructTreeRoot")?.is_some() {
         warnings.push(Warning::AccessibilityTagsDropped(path()));

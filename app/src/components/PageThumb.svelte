@@ -1,0 +1,63 @@
+<script lang="ts">
+  import { pageUrl } from '../lib/engine';
+
+  interface Props {
+    file: number;
+    page: number;
+    rotate: number;
+    size: [number, number];
+  }
+  let { file, page, rotate, size }: Props = $props();
+
+  const BOX = { width: 126, height: 166 };
+  /** Sharp on screens with 200% scaling. */
+  const SIDE = 360;
+
+  const fit = (width: number, height: number) =>
+    Math.min(BOX.width / width, BOX.height / height);
+  const sideways = $derived(rotate % 180 !== 0);
+  const scale = $derived(fit(size[0], size[1]));
+  const turned = $derived(sideways ? fit(size[1], size[0]) / scale : 1);
+  let status = $state<'loading' | 'ready' | 'failed'>('loading');
+</script>
+
+<span class="box">
+  <img
+    class={status}
+    src={pageUrl(file, page, SIDE)}
+    alt=""
+    loading="lazy"
+    draggable="false"
+    style:width="{size[0] * scale}px"
+    style:height="{size[1] * scale}px"
+    style:transform="rotate({rotate}deg) scale({turned})"
+    onload={() => (status = 'ready')}
+    onerror={() => (status = 'failed')}
+  />
+  {#if status === 'failed'}<small>No preview</small>{/if}
+</span>
+
+<style>
+  .box {
+    height: 166px;
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+
+  img {
+    border-radius: 2px;
+    background: var(--raised);
+    transition: transform 0.2s;
+  }
+
+  .failed {
+    opacity: 0;
+  }
+
+  small {
+    position: absolute;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>

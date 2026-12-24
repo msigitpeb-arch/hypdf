@@ -4,11 +4,14 @@ mod common;
 
 use common::fixtures;
 use mupdf::pdf::PdfDocument;
+use pdf_engine::monitor::Monitor;
 use pdf_engine::output;
 use pdf_engine::verify::{verify, Check, VerifyOptions};
 
 fn checks(source: &str, result: &[u8]) -> Vec<Check> {
-    let report = verify(&fixtures(&[source]), result, &VerifyOptions::default()).unwrap();
+    let report =
+        verify(&fixtures(&[source]), result, &VerifyOptions::default(), &Monitor::silent())
+            .unwrap();
     report.issues.iter().map(|i| i.check).collect()
 }
 

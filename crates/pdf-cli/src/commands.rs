@@ -2,6 +2,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use pdf_engine::compress::{self, Compressed, Container, Outcome, SizeLimit};
+use pdf_engine::monitor::Monitor;
 use pdf_engine::verify::{verify, VerifyOptions, VerifyReport};
 use pdf_engine::{merge, output, package, EngineError};
 
@@ -36,7 +37,7 @@ fn run_compress(args: &Args) -> Result<bool, EngineError> {
     };
     let source = std::fs::read(&args.inputs[0])?;
     let limit = SizeLimit { bytes, container: Container::Pdf };
-    let compressed = compress::to_limit(&source, limit)?;
+    let compressed = compress::to_limit(&source, limit, &Monitor::silent())?;
     print_compressed(&compressed);
     let options = verify_options(&compressed);
     check_and_save(args, &compressed.pdf, &compressed.pdf, options)
@@ -48,7 +49,7 @@ fn run_pack(args: &Args) -> Result<bool, EngineError> {
     print_merge(&report);
     println!("merge {:.1} s", started.elapsed().as_secs_f32());
     let limit = SizeLimit { bytes: args.limit.unwrap_or(usize::MAX), container: Container::Zip };
-    let compressed = compress::to_limit(&merged, limit)?;
+    let compressed = compress::to_limit(&merged, limit, &Monitor::silent())?;
     print_compressed(&compressed);
     println!("compress {:.1} s", started.elapsed().as_secs_f32());
     let name = args.file.with_extension("pdf");
@@ -62,6 +63,7 @@ fn verify_options(compressed: &Compressed) -> VerifyOptions {
     VerifyOptions {
         changed_pages: compressed.changed_pages(),
         fonts_repacked: !matches!(compressed.outcome, Outcome::Lossless { .. }),
+        picks: None,
         pdfium: None,
     }
 }
@@ -69,7 +71,7 @@ fn verify_options(compressed: &Compressed) -> VerifyOptions {
 fn run_verify(args: &Args) -> Result<bool, EngineError> {
     let pdf = std::fs::read(&args.file)?;
     let options = VerifyOptions { pdfium: args.pdfium.clone(), ..Default::default() };
-    let report = verify(&args.inputs, &pdf, &options)?;
+    let report = verify(&args.inputs, &pdf, &options, &Monitor::silent())?;
     print_verify(&report);
     Ok(report.passed())
 }
@@ -82,7 +84,7 @@ fn check_and_save(
     mut options: VerifyOptions,
 ) -> Result<bool, EngineError> {
     options.pdfium.clone_from(&args.pdfium);
-    let report = verify(&args.inputs, pdf, &options)?;
+    let report = verify(&args.inputs, pdf, &options, &Monitor::silent())?;
     print_verify(&report);
     if report.passed() {
         save(&args.file, file, args)?;

@@ -1,18 +1,20 @@
 # pdf-tools
 
-Offline desktop PDF tools. Stage 0: the engine and a command-line front end.
+Offline desktop PDF tools: merge, split, extract, delete, organize, compress and crop.
 
 The engine never edits a source file and never saves a result that fails verification.
 
 ## Crates
 
-- `crates/pdf-engine`: merge, compress, zip, verify
+- `crates/pdf-engine`: arrange pages, merge, compress, zip, verify, page previews
 - `crates/pdf-cli`: `pdf-tools` command, a thin front end for testing the engine
+- `app/src-tauri`: the desktop app (Tauri v2); thin commands around the engine
+- `app/src`: its interface (Svelte 5), following `DESIGN.md`
 
 ## Setup (Windows)
 
 Needs Rust (`stable-x86_64-pc-windows-msvc`), Visual Studio Build Tools 2022 with the
-Windows SDK, Git Bash and Python.
+Windows SDK, Git Bash, Python and Node 22 or later.
 
     rustup override set stable-x86_64-pc-windows-msvc
     bash scripts/cargo.sh build --release
@@ -21,7 +23,20 @@ Windows SDK, Git Bash and Python.
 Always build through `scripts/cargo.sh`; it explains the environment MuPDF needs. The
 first build compiles MuPDF and takes a few minutes.
 
-## Use
+## App
+
+    cd app && npm install && cd ..
+    bash scripts/app.sh dev
+    bash scripts/app.sh build -- --profile dist
+
+The last command writes the Windows installer to `target/dist/bundle/nsis`. It needs
+`.tools/pdfium.dll` (PDFium 7881, x64), which the app uses for its second check. The
+installer needs no administrator rights. It downloads WebView2 if the PC does not have it;
+Windows 11 and current Windows 10 do.
+
+    cd app && npm run check && npm test
+
+## Command line
 
     pdf-tools pack -o out.zip a.pdf b.pdf --limit 10485760 --pdfium path/to/pdfium.dll
 
@@ -36,6 +51,8 @@ all commands.
 
 - Merging drops accessibility tags, document scripts and XFA forms, and invalidates digital
   signatures. The merge report lists every case.
+- Cropping hides content outside the frame; it stays in the file. Cropped and rotated pages
+  are compared with one renderer instead of two.
 - The size limit re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.
@@ -50,4 +67,4 @@ Each step runs only if the previous one was not enough:
 3. Re-encode scans and photos (not diagrams, screenshots or logos), all to the same worst-area quality, never below a floor. If
    the limit is still not met, the result says so instead of blurring.
 
-License: AGPL-3.0-or-later, because MuPDF is AGPL.
+License: AGPL-3.0-or-later, because MuPDF is AGPL. `licenses` holds the texts for bundled parts.

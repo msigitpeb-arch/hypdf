@@ -1,0 +1,10 @@
+PDF Tools is free software under the GNU Affero General Public License, version 3 or later
+(AGPL-3.0.txt). It includes MuPDF by Artifex under the same license.
+
+Other bundled parts:
+- PDFium: BSD-3-Clause and Apache-2.0, https://pdfium.googlesource.com/pdfium
+- OpenJPEG (openjp2): BSD-2-Clause
+- Tauri: MIT or Apache-2.0
+- Svelte: MIT (Svelte-MIT.txt)
+- DM Sans font: SIL Open Font License 1.1 (DM-Sans-OFL.txt)
+- Phosphor Icons: MIT (Phosphor-Icons-MIT.txt)

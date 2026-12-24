@@ -5,13 +5,14 @@ mod common;
 use common::fixtures;
 use mupdf::pdf::PdfDocument;
 use pdf_engine::merge::merge_to_bytes;
+use pdf_engine::monitor::Monitor;
 use pdf_engine::verify::{verify, VerifyOptions};
 use pdf_engine::EngineError;
 
 fn merge_verified(names: &[&str]) -> PdfDocument {
     let sources = fixtures(names);
     let (bytes, report) = merge_to_bytes(&sources).unwrap();
-    let check = verify(&sources, &bytes, &VerifyOptions::default()).unwrap();
+    let check = verify(&sources, &bytes, &VerifyOptions::default(), &Monitor::silent()).unwrap();
     assert!(check.passed(), "{:?}", check.issues);
     assert_eq!(check.identical_pages, report.pages);
     PdfDocument::from_bytes(&bytes).unwrap()

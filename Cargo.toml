@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/pdf-engine", "crates/pdf-cli"]
+members = ["crates/pdf-engine", "crates/pdf-cli", "app/src-tauri"]
+default-members = ["crates/pdf-engine", "crates/pdf-cli"]
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

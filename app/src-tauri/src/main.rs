@@ -1,0 +1,45 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod files;
+mod jobs;
+mod outcome;
+mod pages;
+mod split;
+
+use mimalloc::MiMalloc;
+
+#[global_allocator]
+static ALLOCATOR: MiMalloc = MiMalloc;
+
+fn main() {
+    leave_a_core_free();
+    let result = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(files::Files::default())
+        .manage(jobs::Jobs::default())
+        .manage(pages::Pages::start())
+        .register_asynchronous_uri_scheme_protocol(pages::SCHEME, pages::serve)
+        .invoke_handler(tauri::generate_handler![
+            files::open_files,
+            jobs::arrange,
+            jobs::split,
+            jobs::compress,
+            jobs::cancel,
+            jobs::show_result,
+        ])
+        .run(tauri::generate_context!());
+    if let Err(error) = result {
+        eprintln!("PDF Tools could not start: {error}");
+        std::process::exit(1);
+    }
+}
+
+/// Compressing uses every thread it gets; the window needs one to stay responsive.
+fn leave_a_core_free() {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(threads.saturating_sub(1).max(1));
+    if let Err(error) = pool.build_global() {
+        eprintln!("using the default thread count: {error}");
+    }
+}
