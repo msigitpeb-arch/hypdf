@@ -255,7 +255,8 @@ The steps are a list, not the node canvas of the reference: every step follows t
 
 ### Segmented control
 Page background, 4px padding; active segment is accent with white text. For two or three
-modes; more use a select.
+modes; more use a select. The compression presets are the exception: seeing all five in order of
+size explains them.
 
 ### Page editor
 The page fills the width next to a 320px options column that stays in view: file, tools,
@@ -284,7 +285,8 @@ Replaces the options after a run. Shows:
    Files with the same loss share one line that opens to their names; for signatures it starts open.
 6. Open file, Show in folder, Start over.
 
-If the limit cannot be met, the title says so with the size reached. If a check fails, no file
+If the limit cannot be met, the title says so with the size reached, and the result lists what
+still helps. If a check fails, no file
 is saved and the result names the page and the problem.
 
 ### Tool options
@@ -296,7 +298,7 @@ is saved and the result names the page and the problem.
 | Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |
 | Split | Page range, pick pages, even or odd, every page, every N pages, bookmarks; one file or several |
-| Compress | "No changes" (default) or "Target size" with MB/KB; optional zip |
+| Compress | Hyper, Small, Medium, Lossless (default) or Target size with MB/KB; optional zip |
 | Crop | Drag a frame or type margins; this page, chosen pages or all |
 | Extract | Page range; one file or one per page |
 | Delete | Page range or click thumbnails; shows how many pages remain |

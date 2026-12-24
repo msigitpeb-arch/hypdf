@@ -72,6 +72,10 @@ export interface Report {
   changedPages: number;
   editedPages: number;
   limitMet: boolean | null;
+  /** Bytes of text, fonts, charts and logos in a file that misses the limit. */
+  kept: number;
+  /** Whether small text in scans may be hard to read. */
+  blurry: boolean;
   /** How many PDFs the saved zip holds, if it was made from parts. */
   packed: number;
   worst: { result: number; page: number; file: string | null }[];
@@ -87,16 +91,19 @@ export interface Progress {
   files: number;
 }
 
+/** A preset, or the largest size in bytes. */
+export type Compression = 'hyper' | 'small' | 'medium' | 'lossless' | { limit: number };
+
 export interface Order {
   parts: Part[];
   /** One PDF, a folder with a PDF for each part, or a zip with all of them. */
   target: 'file' | 'folder' | 'zip';
-  compression?: { limit: number | null } | null;
+  compression?: Compression | null;
 }
 
 export interface CompressOptions {
   file: number;
-  limit: number | null;
+  compression: Compression;
   zip: boolean;
 }
 
@@ -108,8 +115,8 @@ export const produce = ({ parts, target, compression = null }: Order, path: stri
   invoke<Report>('produce', { parts, target, compression, path });
 export const arrange = (picks: Pick[], path: string) =>
   produce({ parts: [{ name: '', picks }], target: 'file' }, path);
-export const compress = ({ file, limit, zip }: CompressOptions, path: string) =>
-  invoke<Report>('compress', { file, compression: { limit }, zip, path });
+export const compress = ({ file, compression, zip }: CompressOptions, path: string) =>
+  invoke<Report>('compress', { file, compression, zip, path });
 export const textLines = (file: number, page: number) =>
   invoke<TextLine[]>('text_lines', { file, page });
 export const selectText = (file: number, page: number, from: Point, to: Point) =>

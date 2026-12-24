@@ -5,17 +5,21 @@ use image::DynamicImage;
 use rayon::prelude::*;
 
 use super::jpx;
+use super::quality::{Quality, READABLE_SCORE, STRAINED_SCORE};
 use super::scans::Scan;
 use super::score::Reference;
 use crate::Result;
 
-/// Encoder quality in dB. Photos look blotchy below the first level.
-const LOWEST: u8 = 28;
-const LEVELS: usize = 17;
-const PROBES: [usize; 2] = [3, 9];
-/// Scans above `RESAMPLE_ABOVE` dpi are stored at `TARGET_DPI`.
-const TARGET_DPI: f32 = 150.0;
-const RESAMPLE_ABOVE: f32 = 165.0;
+/// Encoder quality in dB.
+const LOWEST: u8 = 22;
+/// Photos look blotchy below this level.
+const READABLE_LEVEL: usize = 6;
+/// Below this level thin coloured lines turn grey and dashes run together.
+const STRAINED_LEVEL: usize = 4;
+const LEVELS: usize = 23;
+const PROBES: [usize; 2] = [9, 15];
+/// Resampling costs sharpness, so scans just above the wanted resolution keep theirs.
+const RESAMPLE_ABOVE: f32 = 1.1;
 
 pub struct Variant {
     pub score: f32,
@@ -46,7 +50,7 @@ impl Trend {
 
     fn position(&self, score: f32) -> f32 {
         let wanted = ((1.0 - score).ln() - self.error) / self.error_step;
-        (wanted + PROBES[0] as f32).clamp(0.0, (LEVELS - 1) as f32)
+        (wanted + PROBES[0] as f32).clamp(lowest_level(score) as f32, (LEVELS - 1) as f32)
     }
 
     fn level(&self, score: f32) -> usize {
@@ -70,10 +74,10 @@ pub struct Ladder<'a> {
 
 impl<'a> Ladder<'a> {
     /// `None` for images that must stay untouched.
-    pub fn new(scan: &'a Scan) -> Option<Self> {
+    pub fn new(scan: &'a Scan, quality: Quality) -> Option<Self> {
         let pixels = scan.pixels()?;
         let dpi = printed_dpi(&pixels, scan.printed);
-        let pixels = resample(pixels, dpi);
+        let pixels = resample(pixels, dpi, quality.dpi);
         Some(Self {
             scan,
             size: (pixels.width(), pixels.height()),
@@ -87,11 +91,12 @@ impl<'a> Ladder<'a> {
     /// smaller or better. Two probes predict the level; its neighbours settle it.
     pub fn reaching(&self, score: f32) -> Option<&Variant> {
         let good = |level: usize| self.level(level).is_some_and(|v| v.score >= score);
+        let lowest = lowest_level(score);
         let mut level = self.trend()?.level(score);
         while level < LEVELS && !good(level) {
             level += 1;
         }
-        while level > 0 && good(level - 1) {
+        while level > lowest && good(level - 1) {
             level -= 1;
         }
         self.level(level).filter(|v| v.data.len() < self.scan.stored)
@@ -127,17 +132,27 @@ impl<'a> Ladder<'a> {
     }
 }
 
+fn lowest_level(score: f32) -> usize {
+    if score >= READABLE_SCORE {
+        READABLE_LEVEL
+    } else if score >= STRAINED_SCORE {
+        STRAINED_LEVEL
+    } else {
+        0
+    }
+}
+
 fn printed_dpi(pixels: &DynamicImage, printed: (f32, f32)) -> f32 {
     let dpi_x = pixels.width() as f32 / printed.0.max(1.0) * 72.0;
     let dpi_y = pixels.height() as f32 / printed.1.max(1.0) * 72.0;
     dpi_x.min(dpi_y)
 }
 
-fn resample(pixels: DynamicImage, dpi: f32) -> DynamicImage {
-    if dpi <= RESAMPLE_ABOVE {
+fn resample(pixels: DynamicImage, dpi: f32, wanted: f32) -> DynamicImage {
+    if dpi <= wanted * RESAMPLE_ABOVE {
         return pixels;
     }
-    let scaled = |side: u32| ((side as f32 * TARGET_DPI / dpi).round() as u32).max(1);
+    let scaled = |side: u32| ((side as f32 * wanted / dpi).round() as u32).max(1);
     let (width, height) = (scaled(pixels.width()), scaled(pixels.height()));
     pixels.resize_exact(width, height, FilterType::Lanczos3)
 }

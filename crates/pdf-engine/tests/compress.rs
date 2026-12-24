@@ -3,7 +3,7 @@
 mod common;
 
 use common::fixtures;
-use pdf_engine::compress::{lossless, to_limit, Container, Outcome, SizeLimit};
+use pdf_engine::compress::{lossless, to_limit, to_preset, Container, Outcome, Preset, SizeLimit};
 use pdf_engine::monitor::Monitor;
 use pdf_engine::verify::{verify, VerifyOptions};
 
@@ -41,10 +41,34 @@ fn limit_changes_scans_but_not_the_chart() {
 }
 
 #[test]
+fn presets_rise_in_size_and_change_only_scans() {
+    let sources = fixtures(&["scans"]);
+    let original = std::fs::read(&sources[0]).unwrap();
+    let mut sizes = Vec::new();
+    for preset in [Preset::Hyper, Preset::Small, Preset::Medium] {
+        let result = to_preset(&original, preset, Container::Pdf, &Monitor::silent()).unwrap();
+        assert_eq!(result.changed_pages(), [0, 1].into(), "{preset:?}");
+        assert_eq!(result.is_blurry(), preset == Preset::Hyper);
+        let options = VerifyOptions {
+            changed_pages: result.changed_pages(),
+            blurry: result.is_blurry(),
+            fonts_repacked: true,
+            ..Default::default()
+        };
+        let check = verify(&sources, &result.pdf, &options, &Monitor::silent()).unwrap();
+        assert!(check.passed(), "{preset:?}: {:?}", check.issues);
+        sizes.push(result.pdf.len());
+    }
+    sizes.push(lossless(&sources[0]).unwrap().len());
+    assert!(sizes.is_sorted(), "{sizes:?}");
+}
+
+#[test]
 fn impossible_limit_is_reported_instead_of_blurring() {
     let original = std::fs::read(&fixtures(&["scans"])[0]).unwrap();
     let result = to_limit(&original, limit(20_000), &Monitor::silent()).unwrap();
     assert!(matches!(result.outcome, Outcome::TooLarge { bytes } if bytes > 20_000));
+    assert!(result.kept_bytes() < result.pdf.len());
 }
 
 #[test]

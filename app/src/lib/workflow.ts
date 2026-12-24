@@ -1,6 +1,7 @@
 import { fits, isCropped, isValid, toPoints } from './crop';
-import type { Margins, OpenedFile, Order, PagePick } from './engine';
-import { baseName, UNITS, type Unit } from './format';
+import { compressionOf, type Choice } from './compression';
+import type { Compression, Margins, OpenedFile, Order, PagePick } from './engine';
+import { baseName } from './format';
 import type { PagePart } from './parts';
 import { formatRanges, parseRanges } from './ranges';
 
@@ -15,7 +16,7 @@ export type Settings =
   /** Margins in millimetres. */
   | { kind: 'crop'; margins: Margins }
   | { kind: 'split'; size: number | null }
-  | { kind: 'compress'; mode: 'lossless' | 'target'; amount: number | null; unit: Unit }
+  | ({ kind: 'compress' } & Choice)
   | { kind: 'zip' };
 
 export type Step = Settings & { key: number };
@@ -76,7 +77,7 @@ export function plan(inputs: Input[], steps: Step[]): Plan {
   const after: Plan['after'] = new Map();
   for (const step of steps) {
     try {
-      if (step.kind === 'compress') order.compression = { limit: limitOf(step) };
+      if (step.kind === 'compress') order.compression = checked(step);
       else if (step.kind === 'zip') order.target = 'zip';
       else docs = apply(docs, step, sizes);
     } catch (error) {
@@ -192,8 +193,8 @@ function split(doc: Doc, size: number | null): Doc[] {
   return docs;
 }
 
-function limitOf({ mode, amount, unit }: Extract<Settings, { kind: 'compress' }>): number | null {
-  if (mode === 'lossless') return null;
-  if (amount === null || !(amount > 0)) throw new Error('Type a size above zero.');
-  return Math.floor(amount * UNITS[unit]);
+function checked(choice: Choice): Compression {
+  const compression = compressionOf(choice);
+  if (compression === null) throw new Error('Type a size above zero.');
+  return compression;
 }

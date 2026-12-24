@@ -18,6 +18,10 @@ pub struct Report {
     pub changed_pages: usize,
     pub edited_pages: usize,
     pub limit_met: Option<bool>,
+    /// Bytes no compression may touch, in the largest file that misses the limit.
+    pub kept: usize,
+    /// Whether small text in scans may be hard to read.
+    pub blurry: bool,
     /// How many PDFs the saved zip holds, if it was made from parts.
     pub packed: usize,
     pub worst: Vec<Worst>,
@@ -61,10 +65,17 @@ impl Report {
         }
     }
 
-    /// Returns the pages to show, lowest quality first.
-    pub fn add_compression(&mut self, compressed: &Compressed) -> Vec<usize> {
+    pub fn add_limit(&mut self, compressed: &Compressed) {
         let met = !matches!(compressed.outcome, Outcome::TooLarge { .. });
         self.limit_met = Some(met && self.limit_met != Some(false));
+        if !met {
+            self.kept = self.kept.max(compressed.kept_bytes());
+        }
+    }
+
+    /// Returns the pages to show, lowest quality first.
+    pub fn add_compression(&mut self, compressed: &Compressed) -> Vec<usize> {
+        self.blurry |= compressed.is_blurry();
         let mut pages = Vec::new();
         for page in compressed.images.iter().filter_map(|image| image.pages.first()) {
             if pages.len() < SHOWN_AREAS && !pages.contains(page) {

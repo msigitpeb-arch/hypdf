@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use pdf_engine::compress::{self, Container, SizeLimit};
+use pdf_engine::compress::{self, Container, Preset, SizeLimit};
 use pdf_engine::preview::Preview;
 use pdf_engine::verify::VerifyOptions;
 use pdf_engine::{output, package, EngineError};
@@ -33,9 +33,14 @@ impl Compressed {
 }
 
 #[derive(Deserialize)]
-pub struct Compression {
-    /// Largest size in bytes; without it nothing visible changes.
-    pub limit: Option<usize>,
+#[serde(rename_all = "lowercase")]
+pub enum Compression {
+    Lossless,
+    Medium,
+    Small,
+    Hyper,
+    /// Largest size in bytes.
+    Limit(usize),
 }
 
 /// Makes a PDF smaller and notes in `options` what the check has to allow.
@@ -47,12 +52,21 @@ pub fn shrink(
     report: &mut Report,
 ) -> Result<Vec<u8>, String> {
     job.progress("compress", 0, 0);
-    let Some(bytes) = compression.limit else {
-        return compress::lossless_bytes(pdf).map_err(message);
-    };
-    let limit = SizeLimit { bytes, container };
-    let result = compress::to_limit(&pdf, limit, &job.monitor).map_err(message)?;
+    let to_preset = |preset| compress::to_preset(&pdf, preset, container, &job.monitor);
+    let result = match *compression {
+        Compression::Lossless => return compress::lossless_bytes(pdf).map_err(message),
+        Compression::Medium => to_preset(Preset::Medium),
+        Compression::Small => to_preset(Preset::Small),
+        Compression::Hyper => to_preset(Preset::Hyper),
+        Compression::Limit(bytes) => {
+            let limit = SizeLimit { bytes, container };
+            let result = compress::to_limit(&pdf, limit, &job.monitor);
+            result.inspect(|result| report.add_limit(result))
+        }
+    }
+    .map_err(message)?;
     options.changed_pages = result.changed_pages();
+    options.blurry = result.is_blurry();
     options.fonts_repacked = true;
     let pages = report.add_compression(&result);
     if !pages.is_empty() {

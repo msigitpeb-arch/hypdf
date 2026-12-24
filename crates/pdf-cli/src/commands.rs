@@ -31,13 +31,16 @@ fn run_merge(args: &Args) -> Result<bool, EngineError> {
 }
 
 fn run_compress(args: &Args) -> Result<bool, EngineError> {
-    let Some(bytes) = args.limit else {
-        let pdf = compress::lossless(&args.inputs[0])?;
-        return check_and_save(args, &pdf, &pdf, VerifyOptions::default());
-    };
     let source = std::fs::read(&args.inputs[0])?;
-    let limit = SizeLimit { bytes, container: Container::Pdf };
-    let compressed = compress::to_limit(&source, limit, &Monitor::silent())?;
+    let (container, monitor) = (Container::Pdf, Monitor::silent());
+    let compressed = match (args.limit, args.preset) {
+        (Some(bytes), _) => compress::to_limit(&source, SizeLimit { bytes, container }, &monitor)?,
+        (None, Some(preset)) => compress::to_preset(&source, preset, container, &monitor)?,
+        (None, None) => {
+            let pdf = compress::lossless(&args.inputs[0])?;
+            return check_and_save(args, &pdf, &pdf, VerifyOptions::default());
+        }
+    };
     print_compressed(&compressed);
     let options = verify_options(&compressed);
     check_and_save(args, &compressed.pdf, &compressed.pdf, options)
@@ -62,6 +65,7 @@ fn run_pack(args: &Args) -> Result<bool, EngineError> {
 fn verify_options(compressed: &Compressed) -> VerifyOptions {
     VerifyOptions {
         changed_pages: compressed.changed_pages(),
+        blurry: compressed.is_blurry(),
         fonts_repacked: !matches!(compressed.outcome, Outcome::Lossless { .. }),
         ..Default::default()
     }
