@@ -1,12 +1,13 @@
 # pdf-tools
 
-Offline desktop PDF tools: edit, merge, split, extract, delete, organize, compress and crop.
+Offline desktop PDF tools: edit, sign, JPG to PDF, merge, split, extract, delete, organize, compress and crop.
 
 The engine never edits a source file and never saves a result that fails verification.
 
 ## Crates
 
-- `crates/pdf-engine`: edit text, add marks, arrange pages, merge, compress, zip, verify, page previews
+- `crates/pdf-engine`: edit text, add marks and signatures, turn images into pages, arrange
+  pages, merge, compress, zip, verify, page previews
 - `crates/pdf-cli`: `pdf-tools` command, a thin front end for testing the engine
 - `app/src-tauri`: the desktop app (Tauri v2); thin commands around the engine
 - `app/src`: its interface (Svelte 5), following `DESIGN.md`
@@ -57,6 +58,11 @@ all commands.
   font inside the PDF; letters that font lacks are named and nothing is changed. Vertical
   text, invisible text over scans, and text inside embedded drawings cannot be edited.
 - Underlines and boxes drawn around edited text keep their size.
+- Signing places a picture of a signature. It is not a certificate and proves nothing about
+  who signed. PDF readers show it as locked, but a PDF editor can still remove it.
+- Typed signatures use the handwriting fonts of the computer.
+- JPG to PDF keeps JPEG data as it is and PNG pixels without loss; PNG images with 16 bits
+  per colour are stored with 8. The check compares the images, not a drawing of the pages.
 - The size limit re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.

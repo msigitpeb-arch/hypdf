@@ -192,6 +192,8 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 | Tool | Icon |
 |---|---|
 | Edit PDF | `pencil-simple` |
+| Sign PDF | `signature` |
+| JPG to PDF | `image` |
 | Merge PDF | `browsers` |
 | Split PDF | `scissors` |
 | Compress PDF | `lightning` |
@@ -242,6 +244,12 @@ border on hover and focus, an underline once edited. The field for new text open
 line, and the page shows the new text while typing. Colours for marks: #ffd60a, #30b45a,
 #1f6feb, #d92d20 and #000000.
 
+### Signature
+Made in the options column by drawing, typing or uploading, always shown on white. On the
+page it has an `accent-line` outline on hover and when selected, a round handle at the lower
+right that keeps the proportions, and a remove button at the upper right. Arrow keys move it,
+plus and minus resize it, Delete removes it.
+
 ### Progress
 Replaces the primary button in place: step name, bar, "Page 120 of 404", Cancel. The rest of
 the window stays usable. No full-screen loader.
@@ -262,6 +270,8 @@ is saved and the result names the page and the problem.
 
 | Tool | Options |
 |---|---|
+| Sign | Draw, type or image; black or blue; copy to every page |
+| JPG to PDF | Order and rotate; A4, Letter or same as image; margin none, small or large |
 | Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |
 | Split | Page range, pick pages, even or odd, every page, every N pages, bookmarks; one file or several |
