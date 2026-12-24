@@ -163,7 +163,7 @@ extension and the ending stay visible.
 
 Minimum window 900 × 600, default 1200 × 800.
 
-- **Header:** 64px, fixed; app name left, settings right.
+- **Header:** 64px, fixed; app name left.
 - **Home:** search field (max 512px, centred, Ctrl+K), then categories. Grid of 5 columns, 4
   below 1100px, 3 below 960px; gap 24px; content max 1280px.
 - **Form tools** (Merge by file, Split, Compress, Extract): centred panel, 672px.
