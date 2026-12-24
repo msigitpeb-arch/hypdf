@@ -51,9 +51,23 @@ impl Compressed {
 
 /// Every decoded stream stays byte-identical; only its packing changes.
 pub fn lossless(path: &Path) -> Result<Vec<u8>> {
-    let packed = with_large_stack(|| lossless::repack(open(path)?))?;
     let source = std::fs::read(path)?;
-    Ok(if packed.len() < source.len() { packed } else { source })
+    let packed = with_large_stack(|| lossless::repack(open(path)?))?;
+    Ok(smaller(packed, source))
+}
+
+/// The same for a PDF that is not saved yet.
+pub fn lossless_bytes(pdf: Vec<u8>) -> Result<Vec<u8>> {
+    let packed = with_large_stack(|| lossless::repack(parse(&pdf)?))?;
+    Ok(smaller(packed, pdf))
+}
+
+fn smaller(packed: Vec<u8>, source: Vec<u8>) -> Vec<u8> {
+    if packed.len() < source.len() {
+        packed
+    } else {
+        source
+    }
 }
 
 /// Goes only as far as the limit requires: repack without loss, then drop unused font data

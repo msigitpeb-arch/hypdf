@@ -4,7 +4,7 @@ mod common;
 
 use common::fixtures;
 use mupdf::pdf::PdfDocument;
-use pdf_engine::arrange::{arrange, Margins, PageEdit, PagePick};
+use pdf_engine::arrange::{arrange, arrange_with_blanks, Blank, Margins, PageEdit, PagePick};
 use pdf_engine::merge::Warning;
 use pdf_engine::monitor::Monitor;
 use pdf_engine::verify::{verify, VerifyOptions};
@@ -55,6 +55,29 @@ fn reordered_and_duplicated_pages_match_their_sources() {
 fn pages_of_several_files_can_be_mixed() {
     let picks = vec![pick(1, 0), pick(0, 1), pick(1, 2), pick(0, 0)];
     arrange_verified(&["links_a", "links_b"], picks);
+}
+
+#[test]
+fn empty_pages_go_between_the_others() {
+    let picks: Vec<_> = (0..4).map(|page| pick(0, page)).collect();
+    let blank = |at| Blank { at, size: (300.0, 200.0) };
+    for names in [&["links_a"][..], &["links_a", "links_b"]] {
+        let sources = fixtures(names);
+        let blanks = [blank(0), blank(2), blank(6)];
+        let (bytes, _) = arrange_with_blanks(&sources, &picks, &blanks).unwrap();
+        let mut options = VerifyOptions {
+            picks: Some(picks.clone()),
+            blanks: blanks.iter().map(|b| b.at).collect(),
+            ..Default::default()
+        };
+        let check = verify(&sources, &bytes, &options, &Monitor::silent()).unwrap();
+        assert!(check.passed(), "{:?}", check.issues);
+        let doc = PdfDocument::from_bytes(&bytes).unwrap();
+        assert_eq!((doc.page_count().unwrap(), size(&doc, 2)), (7, (300.0, 200.0)));
+        options.blanks = [0, 3, 6].into();
+        assert!(!verify(&sources, &bytes, &options, &Monitor::silent()).unwrap().passed());
+    }
+    assert!(arrange_with_blanks(&fixtures(&["links_a"]), &picks, &[blank(9)]).is_err());
 }
 
 #[test]

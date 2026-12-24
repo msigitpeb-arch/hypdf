@@ -46,12 +46,13 @@ pub fn compare(
     let mut differences = vec![None; pairs.len()];
     for (file, path) in sources.iter().enumerate() {
         let source = pdfium.load_pdf_from_file(path, None)?;
-        for pair in pairs.iter().filter(|p| p.file == file && p.edit.is_none()) {
+        let shown = |pair: &PagePair| pair.file == file && pair.edit.is_none();
+        for (index, pair) in pairs.iter().enumerate().filter(|(_, pair)| shown(pair)) {
             monitor.check()?;
             let ignored = edited.get(&pair.result);
             let before = render(&source, pair.page, ignored)?;
             let after = render(&merged, pair.result, ignored)?;
-            differences[pair.result] = Some(match ignored {
+            differences[index] = Some(match ignored {
                 Some(_) => Difference::outside_edits(&before, &after, BLEND_ROUNDING),
                 None => Difference::between(&before, &after),
             });

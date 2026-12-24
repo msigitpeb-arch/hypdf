@@ -55,6 +55,8 @@ pub struct VerifyOptions {
     pub fonts_repacked: bool,
     /// How the result was put together, when it is not simply all pages of all sources.
     pub picks: Option<Vec<PagePick>>,
+    /// Places of added empty pages; the picks fill the others.
+    pub blanks: BTreeSet<usize>,
     /// What was edited: only these parts of a page may differ.
     pub edited: EditedPages,
     /// PDFium library for the second renderer; skipped when absent.
@@ -86,7 +88,7 @@ pub fn verify(
     monitor: &Monitor,
 ) -> Result<VerifyReport> {
     let mut report = VerifyReport::default();
-    let pairs = match_pages(sources, result, options.picks.as_deref(), &mut report)?;
+    let pairs = match_pages(sources, result, options, &mut report)?;
     report.pages = pairs.len();
     if report.issues.iter().any(|i| i.check == Check::PageCount) {
         return Ok(report);
@@ -106,12 +108,13 @@ pub fn verify(
     let second = second.map_err(|_| EngineError::Pdfium("renderer crashed".into()))??;
     report.pdfium_checked = second.as_ref().is_some_and(|all| all.iter().all(Option::is_some));
     let checked = checked?;
-    for (index, outcome) in checked.iter().enumerate() {
+    for (place, outcome) in checked.iter().enumerate() {
+        let index = pairs[place].result;
         let allowed = options.changed_pages.contains(&index);
         report.issues.extend(outcome.failed.iter().map(|c| Issue { page: Some(index), check: *c }));
         let mut worst = outcome.difference;
         note_appearance(&mut report, index, Renderer::MuPdf, worst, allowed);
-        if let Some(other) = second.as_ref().and_then(|s| s[index]) {
+        if let Some(other) = second.as_ref().and_then(|s| s[place]) {
             note_appearance(&mut report, index, Renderer::Pdfium, other, allowed);
             worst = worst.max(other);
         }

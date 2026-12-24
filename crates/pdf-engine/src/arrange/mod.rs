@@ -13,6 +13,8 @@ use crate::{EngineError, Result};
 
 pub use edit::{Margins, PageEdit};
 
+/// The page sides PDF readers accept, in points.
+const BLANK_SIDE: std::ops::RangeInclusive<f32> = 3.0..=14_400.0;
 const INHERITED: [&str; 4] = ["Resources", "MediaBox", "CropBox", "Rotate"];
 
 /// One page of the result.
@@ -25,24 +27,44 @@ pub struct PagePick {
     pub edit: PageEdit,
 }
 
+/// An empty page to add between the picked ones.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Blank {
+    /// Its zero-based place in the result.
+    pub at: usize,
+    /// Width and height in points.
+    pub size: (f32, f32),
+}
+
 /// Builds a PDF from the picked pages, in that order. Merge, split, extract, delete,
 /// reorder, duplicate, rotate and crop are all lists of picks.
 pub fn arrange(sources: &[PathBuf], picks: &[PagePick]) -> Result<(Vec<u8>, Vec<Warning>)> {
+    arrange_with_blanks(sources, picks, &[])
+}
+
+/// `blanks` are sorted by their place.
+pub fn arrange_with_blanks(
+    sources: &[PathBuf],
+    picks: &[PagePick],
+    blanks: &[Blank],
+) -> Result<(Vec<u8>, Vec<Warning>)> {
     if picks.is_empty() {
         return Err(EngineError::Invalid("no pages selected".into()));
     }
     with_large_stack(|| {
         let docs = sources.iter().map(|path| open(path)).collect::<Result<Vec<_>>>()?;
-        let plan = Plan::new(&docs, picks)?;
+        let plan = Plan::new(&docs, picks, blanks)?;
         let (mut doc, mut warnings) = if docs.len() == 1 && plan.dropped.is_empty() {
             keep_whole(docs, sources, &plan)?
         } else {
             merge::assemble_parts(sources, blank_unused(docs, &plan)?)?
         };
-        rearrange(&mut doc, picks, &plan)?;
+        let mut pages = rearrange(&mut doc, picks, &plan)?;
+        insert_blanks(&mut doc, &mut pages, blanks)?;
+        list_pages(&doc, pages)?;
         warnings.dedup();
         // Equal page objects would become one page listed twice, which some readers reject.
-        let bytes = if plan.has_duplicates {
+        let bytes = if plan.has_equal_pages {
             to_bytes(&doc, true)?
         } else {
             to_bytes_merging_duplicates(&doc)?
@@ -56,11 +78,12 @@ struct Plan {
     starts: Vec<usize>,
     order: Vec<usize>,
     dropped: BTreeSet<usize>,
-    has_duplicates: bool,
+    has_equal_pages: bool,
+    renumbered: bool,
 }
 
 impl Plan {
-    fn new(docs: &[PdfDocument], picks: &[PagePick]) -> Result<Self> {
+    fn new(docs: &[PdfDocument], picks: &[PagePick], blanks: &[Blank]) -> Result<Self> {
         let mut starts = Vec::with_capacity(docs.len() + 1);
         let mut total = 0;
         for doc in docs {
@@ -79,11 +102,14 @@ impl Plan {
         }
         let used: BTreeSet<usize> = order.iter().copied().collect();
         let dropped = (0..total).filter(|page| !used.contains(page)).collect();
-        Ok(Self { has_duplicates: used.len() < order.len(), starts, order, dropped })
-    }
-
-    fn keeps_order(&self) -> bool {
-        self.order.iter().enumerate().all(|(index, page)| index == *page)
+        let keeps_order = order.iter().enumerate().all(|(index, page)| index == *page);
+        Ok(Self {
+            has_equal_pages: used.len() < order.len() || !blanks.is_empty(),
+            renumbered: !keeps_order || !blanks.is_empty(),
+            starts,
+            order,
+            dropped,
+        })
     }
 }
 
@@ -99,7 +125,7 @@ fn keep_whole(
     if merge::is_signed(&catalog)? {
         warnings.push(Warning::SignatureInvalidated(sources[0].clone()));
     }
-    if !plan.keeps_order() && get(&catalog, "PageLabels")?.is_some() {
+    if plan.renumbered && get(&catalog, "PageLabels")?.is_some() {
         catalog.dict_delete("PageLabels")?;
         warnings.push(Warning::PageLabelsDropped(sources[0].clone()));
     }
@@ -127,7 +153,7 @@ fn blank_unused(docs: Vec<PdfDocument>, plan: &Plan) -> Result<Vec<PdfDocument>>
     Ok(docs)
 }
 
-fn rearrange(doc: &mut PdfDocument, picks: &[PagePick], plan: &Plan) -> Result<()> {
+fn rearrange(doc: &mut PdfDocument, picks: &[PagePick], plan: &Plan) -> Result<Vec<PdfObject>> {
     let mut pages = Vec::new();
     for number in 0..doc.page_count()? {
         pages.push(own_attributes(doc.find_page(number)?)?);
@@ -142,16 +168,39 @@ fn rearrange(doc: &mut PdfDocument, picks: &[PagePick], plan: &Plan) -> Result<(
         let dropped = plan.dropped.iter().map(|p| Ok(pages[*p].as_indirect()?));
         prune::references(doc, &dropped.collect::<Result<_>>()?, &result)?;
     }
+    for (page, pick) in result.iter_mut().zip(picks) {
+        pick.edit.apply(page)?;
+    }
+    Ok(result)
+}
+
+fn insert_blanks(
+    doc: &mut PdfDocument,
+    pages: &mut Vec<PdfObject>,
+    blanks: &[Blank],
+) -> Result<()> {
+    for Blank { at, size: (width, height) } in blanks {
+        let sides = BLANK_SIDE.contains(width) && BLANK_SIDE.contains(height);
+        if !sides || *at > pages.len() {
+            return Err(EngineError::Invalid("an empty page has no valid size or place".into()));
+        }
+        let page = format!("<</Type/Page/MediaBox[0 0 {width} {height}]/Resources<<>>>>");
+        let page = doc.new_object_from_str(&page)?;
+        pages.insert(*at, doc.add_object(&page)?);
+    }
+    Ok(())
+}
+
+fn list_pages(doc: &PdfDocument, mut pages: Vec<PdfObject>) -> Result<()> {
     let mut root = get(&doc.catalog()?, "Pages")?
         .ok_or_else(|| EngineError::Invalid("the document has no page tree".into()))?;
     let mut kids = doc.new_array()?;
-    for (page, pick) in result.iter_mut().zip(picks) {
-        pick.edit.apply(page)?;
+    for page in &mut pages {
         page.dict_put("Parent", root.try_clone()?)?;
         kids.array_push(page.try_clone()?)?;
     }
     root.dict_put("Kids", kids)?;
-    root.dict_put("Count", PdfObject::new_int(i32::try_from(picks.len()).unwrap_or(0))?)?;
+    root.dict_put("Count", PdfObject::new_int(i32::try_from(pages.len()).unwrap_or(0))?)?;
     for key in INHERITED {
         root.dict_delete(key)?;
     }
