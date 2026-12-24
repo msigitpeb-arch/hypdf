@@ -42,6 +42,16 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory "$new" > "$work/server.
 server=$!
 trap 'kill "$server"; rm -f "$new/latest.json"' EXIT
 
+# Takes a picture once the updated app shows its window.
+reopened() {
+  local start=$SECONDS
+  sleep 2
+  timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null
+  echo "$1: window back after $((SECONDS - start)) s"
+  sleep 4; import -window root "screens/$1.png"
+  pgrep -x hyper-pdf; pkill -x hyper-pdf; sleep 2
+}
+
 test_linux() {
   export DISPLAY=:98 WEBKIT_DISABLE_DMABUF_RENDERER=1
   Xvfb :98 -screen 0 1280x900x24 & sleep 1
@@ -52,8 +62,7 @@ test_linux() {
   cp target/dist/bundle/appimage/*.AppImage "$work/Hyper.AppImage"
   "$work/Hyper.AppImage" > screens/update-appimage.log 2>&1 &
   await cmp -s "$work/Hyper.AppImage" "$new/Hyper-PDF_${version}_amd64.AppImage"
-  sleep 8; import -window root screens/update-appimage.png
-  pgrep -x hyper-pdf; pkill -x hyper-pdf; sleep 2
+  reopened update-appimage
 
   # Passwordless sudo stands in for the password that pkexec asks for on a desktop.
   export XDG_DATA_HOME="$work/deb-data"
@@ -63,8 +72,7 @@ test_linux() {
   hyper-pdf > screens/update-deb.log 2>&1 &
   has_version() { [[ "$(dpkg-query -W -f '${Version} ${Status}' "$package")" == "$version install ok installed" ]]; }
   await has_version
-  sleep 8; import -window root screens/update-deb.png
-  pgrep -x hyper-pdf; pkill -x hyper-pdf
+  reopened update-deb
 }
 
 test_macos() {

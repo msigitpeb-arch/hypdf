@@ -11,11 +11,16 @@ target/release/pdf-tools verify -r /tmp/merged.pdf crates/pdf-engine/tests/fixtu
 export DISPLAY=:99 WEBKIT_DISABLE_DMABUF_RENDERER=1
 Xvfb :99 -screen 0 1280x900x24 & sleep 1
 openbox & sleep 1
+window() {
+  local start=$SECONDS
+  timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null
+  echo "Window after $((SECONDS - start)) s"
+}
 shot() { sleep "${2:-2}"; import -window root "screens/$1.png"; }
 
 hyper-pdf > screens/app.log 2>&1 &
 app=$!
-xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null
+window
 shot home 5
 xdotool key ctrl+k; xdotool type multi; xdotool key Return; shot tool
 xdotool key Tab Tab Return; shot dialog
@@ -33,6 +38,6 @@ kill -0 "$app" && kill "$app"; wait "$app" || true
 chmod +x target/dist/bundle/appimage/*.AppImage
 target/dist/bundle/appimage/*.AppImage > screens/appimage.log 2>&1 &
 app=$!
-xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null
+window
 shot appimage 6
 kill -0 "$app"; kill "$app"

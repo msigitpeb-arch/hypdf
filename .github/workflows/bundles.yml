@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           # The oldest supported Ubuntu, so that the bundles also run on newer systems.
-          - { name: linux-x64, os: ubuntu-22.04 }
+          - { name: linux-x64, os: ubuntu-22.04, session: dbus-run-session -- }
           - { name: mac-arm64, os: macos-15 }
           - { name: mac-x64, os: macos-15-intel }
     name: ${{ matrix.name }}
@@ -69,12 +69,12 @@ jobs:
       - name: Collect the bundles
         run: bash scripts/collect-bundles.sh ${{ matrix.name }}
       - name: Open a PDF in the bundled app
-        run: bash .github/smoke-${{ runner.os }}.sh
+        run: ${{ matrix.session }} bash .github/smoke-${{ runner.os }}.sh
       - uses: actions/upload-artifact@v7
         with: { name: 'bundles-${{ matrix.name }}', path: target/bundles, if-no-files-found: error }
       - name: Update an old version to this one
         if: ${{ !cancelled() }}
-        run: bash .github/update-test.sh ${{ matrix.name }}
+        run: ${{ matrix.session }} bash .github/update-test.sh ${{ matrix.name }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'screens-${{ matrix.name }}', path: screens, if-no-files-found: ignore }
