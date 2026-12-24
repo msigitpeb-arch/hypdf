@@ -9,6 +9,8 @@ key="${HYPER_PDF_KEY:-$HOME/.tauri/hyper-pdf.key}"
 version="$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
 out="$root/target/release-$version"
 
+notes="$root/docs/releases/$version.md"
+[[ -f "$notes" ]] || { echo "Describe the version first: $notes" >&2; exit 1; }
 [[ -f "$key" ]] || { echo "The signing key is missing: $key" >&2; exit 1; }
 if [[ "${1:-}" != "--dry-run" ]]; then
   git fetch --quiet origin
@@ -36,8 +38,10 @@ const platforms = {
 };
 console.log(JSON.stringify({ version, pub_date: new Date().toISOString(), platforms }, null, 2));
 JS
+(cd "$out" && sha256sum "$installer" > SHA256SUMS)
 echo "Ready in $out"
 [[ "${1:-}" == "--dry-run" ]] && exit 0
 
 gh release create "v$version" --repo "$repo" --target "$(git rev-parse HEAD)" \
-  --title "Hyper PDF $version" --generate-notes "$out/$installer" "$out/latest.json"
+  --title "Hyper PDF $version" --notes-file "$notes" --generate-notes \
+  "$out/$installer" "$out/latest.json" "$out/SHA256SUMS"

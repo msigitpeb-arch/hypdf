@@ -1,107 +1,66 @@
-# Hyper PDF
+<div align="center">
+  <img src="docs/images/icon.png" width="80" alt="Hyper PDF icon">
+  <h1>Hyper PDF</h1>
+  <p>PDF tools that work offline and check their own results.</p>
+  <p>
+    <a href="https://github.com/msigitpeb-arch/hypdf/releases/latest">Download for Windows</a> ·
+    <a href="https://github.com/msigitpeb-arch/hypdf/releases">Releases</a> ·
+    <a href="docs/limits.md">Known limits</a> ·
+    <a href="docs/development.md">Development</a>
+  </p>
+  <img src="docs/images/workflow.png" alt="The Workflow Builder with three PDFs on the left and the steps merge, compress and zip on the right">
+</div>
 
-Offline desktop PDF tools: edit, sign, JPG to PDF, merge, split, extract, delete,
-organize, compress and crop. A multi tool arranges pages of several files, and a workflow
-runs several steps in one go.
+Hyper PDF is a desktop app to edit, sign, merge, split, compress and arrange PDFs. Your files never
+leave the computer. The app goes online only to look for a new version on GitHub.
 
-PDFs never leave the computer. The app only contacts GitHub, to look for a new version.
+## What you get
 
-The engine never edits a source file and never saves a result that fails verification.
+- **Results you can trust.** Each result is compared with the original page by page before it is saved.
+  If something changed that should not have, nothing is saved and the app says what differs.
+- **Compression that respects the document.** Text, fonts, charts and logos stay the same; only scans
+  and photos lose quality. Pick a preset or type the size you need.
+- **Editing in the original font.** Change a line of text, highlight, draw, or add a note.
+- **Pages in any order.** Merge, split, extract, delete, duplicate, rotate and crop, with thumbnails.
+- **Signatures and images.** Draw, type or upload a signature, and turn JPG and PNG files into a PDF.
+- **Workflows.** Line up steps such as merge, compress and zip, save them, and run them on any files.
 
-## Crates
+## Install
 
-- `crates/pdf-engine`: edit text, add marks and signatures, turn images into pages, arrange
-  pages, merge, compress, zip, verify, page previews
-- `crates/pdf-cli`: `pdf-tools` command, a thin front end for testing the engine
-- `app/src-tauri`: the desktop app (Tauri v2); thin commands around the engine
-- `app/src`: its interface (Svelte 5), following `DESIGN.md`
+Download `Hyper-PDF_<version>_x64-setup.exe` from the
+[latest release](https://github.com/msigitpeb-arch/hypdf/releases/latest) and open it. It needs no
+administrator rights, and later versions install themselves.
 
-## Setup (Windows)
+Windows may warn about an unknown publisher, because the installer has no paid code-signing
+certificate. Each release lists the SHA-256 checksum of its installer.
 
-Needs Rust (`stable-x86_64-pc-windows-msvc`), Visual Studio Build Tools 2022 with the
-Windows SDK, Git Bash, Python and Node 22 or later.
+There is no macOS or Linux version yet.
 
-    rustup override set stable-x86_64-pc-windows-msvc
-    bash scripts/cargo.sh build --release
-    bash scripts/cargo.sh test --release
+## Compression presets
 
-Always build through `scripts/cargo.sh`; it explains the environment MuPDF needs. The
-first build compiles MuPDF and takes a few minutes.
+These arrive with the version after 0.2.0.
 
-## App
+| Preset | Scans and photos |
+|---|---|
+| Hyper | Blurry. For documents that are mostly text |
+| Small | Less fine detail, still readable |
+| Medium | Nearly like the original |
+| Lossless | Exactly the same |
+| Target size | Only as much quality lost as the size needs |
 
-    cd app && npm install && cd ..
-    bash scripts/app.sh dev
-    bash scripts/app.sh build -- --profile dist
+<img src="docs/images/compress.png" alt="Compress PDF with the presets Hyper, Small, Medium, Lossless and Target size">
 
-The last command writes the Windows installer to `target/dist/bundle/nsis`. It needs
-`.tools/pdfium.dll` (PDFium 7881, x64), which the app uses for its second check. The
-installer needs no administrator rights. It downloads WebView2 if the PC does not have it;
-Windows 11 and current Windows 10 do.
+## Documentation
 
-    cd app && npm run check && npm test
+- [Known limits](docs/limits.md): what each tool cannot do or keep
+- [Development](docs/development.md): build, test, release, and how the engine works
+- [Design system](DESIGN.md): colours, type and components of the interface
 
-## Releasing a version
+Found a problem? [Open an issue](https://github.com/msigitpeb-arch/hypdf/issues). Issues are public, so
+do not attach confidential PDFs.
 
-1. Raise `version` in `app/src-tauri/tauri.conf.json`, merge into main and push.
-2. `bash scripts/release.sh` (`--dry-run` builds without publishing).
+## License
 
-It signs the installer and publishes it with `latest.json` on GitHub. Installed apps check that
-file when they open and when the internet comes back, and update themselves. This needs the
-repository to be public.
-
-The signing key is `~/.tauri/hyper-pdf.key` (or the path in `HYPER_PDF_KEY`). It is not in the
-repository. **Keep a copy: without it, installed apps accept no further updates.**
-
-## Command line
-
-    pdf-tools pack -o out.zip a.pdf b.pdf --limit 10485760 --pdfium path/to/pdfium.dll
-
-`--pdfium` is optional and adds a second renderer to the check. Run without arguments for
-all commands.
-
-## Test files
-
-`crates/pdf-engine/tests/fixtures` is generated by `scripts/make_fixtures.py`.
-
-## Known limits
-
-- Merging drops accessibility tags, document scripts and XFA forms, and invalidates digital
-  signatures. The merge report lists every case.
-- Cropping hides content outside the frame; it stays in the file. Cropped and rotated pages
-  are compared with one renderer instead of two.
-- A workflow with a size limit and a zip applies the limit to the zip when it holds one PDF,
-  and to each PDF otherwise.
-- Saved workflows stay on this computer, in the storage of the app.
-- Editing replaces text line by line and does not move text to the next line. It uses the
-  font inside the PDF; letters that font lacks are named and nothing is changed. Vertical
-  text, invisible text over scans, and text inside embedded drawings cannot be edited.
-- Underlines and boxes drawn around edited text keep their size.
-- Signing places a picture of a signature. It is not a certificate and proves nothing about
-  who signed. PDF readers show it as locked, but a PDF editor can still remove it.
-- Typed signatures use the handwriting fonts of the computer.
-- JPG to PDF keeps JPEG data as it is and PNG pixels without loss; PNG images with 16 bits
-  per colour are stored with 8. The check compares the images, not a drawing of the pages.
-- The size limit re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
-- A tight limit on many large photos takes time: each photo is encoded about four times to
-  find the best quality that fits.
-
-## How text is edited
-
-`edit/content.rs` splits the page content into instructions, `edit/shown.rs` follows them to
-find every letter, and `edit/line.rs` joins neighbours that look alike into lines. Only the
-instructions of an edited line are rewritten, and the pen ends where it did before, so
-everything after them stays in place. The check then compares the page outside the edited
-lines and marks with the original.
-
-## How a size limit is met
-
-Each step runs only if the previous one was not enough:
-
-1. Repack streams and objects. No pixel changes.
-2. Drop glyphs no page uses, share repeated outlines, reduce oversized photo masks, store plain images as reversible
-   JPEG 2000. Files with form fields keep whole fonts, since people can still type in them.
-3. Re-encode scans and photos (not diagrams, screenshots or logos), all to the same worst-area quality, never below a floor. If
-   the limit is still not met, the result says so instead of blurring.
-
-License: AGPL-3.0-or-later, because MuPDF is AGPL. `licenses` holds the texts for bundled parts.
+[AGPL-3.0-or-later](LICENSE), because the app includes MuPDF, which uses that license. The look
+follows [BentoPDF](https://github.com/alam00000/bentopdf); the code is our own. Licenses of
+bundled parts are in [licenses](licenses).
