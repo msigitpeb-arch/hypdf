@@ -1,8 +1,9 @@
 // Prints latest.json, which tells installed apps where the newest version is.
-// Usage: node latest-json.mjs VERSION FOLDER DOWNLOAD_URL
+// Usage: node latest-json.mjs VERSION FOLDER DOWNLOAD_URL [SKIPPED]
+// SKIPPED is the start of the file endings to leave out, such as arm64.
 import { readFileSync } from 'node:fs';
 
-const [version, folder, url] = process.argv.slice(2);
+const [version, folder, url, skipped] = process.argv.slice(2);
 const FILES = {
   'windows-x86_64': 'x64-setup.exe',
   'darwin-aarch64': 'arm64.app.tar.gz',
@@ -10,7 +11,8 @@ const FILES = {
   'linux-x86_64': 'amd64.AppImage',
   'linux-x86_64-deb': 'amd64.deb',
 };
-const entries = Object.entries(FILES).map(([platform, ending]) => {
+const published = Object.entries(FILES).filter(([, ending]) => !skipped || !ending.startsWith(skipped));
+const entries = published.map(([platform, ending]) => {
   const file = `Hyper-PDF_${version}_${ending}`;
   return [platform, { signature: readFileSync(`${folder}/${file}.sig`, 'utf8'), url: `${url}/${file}` }];
 });

@@ -47,7 +47,8 @@ and an AppImage for x64 Linux (Ubuntu 22.04 or later). To build them on such a c
 2. Describe it in `docs/releases/<version>.md`: a bold summary line, then what people will notice.
 3. Wait until "macOS and Linux bundles" has finished on GitHub, about half an hour. It does not
    start for changes to documentation only; start it by hand then.
-4. On Windows: `bash scripts/release.sh` (`--dry-run` builds without publishing).
+4. On Windows: `bash scripts/release.sh` (`--dry-run` builds without publishing). If GitHub had no
+   Apple Silicon machine, `--without-apple-silicon RUN` publishes the rest of that run.
 
 It builds the Windows installer, fetches the other bundles, signs them all and publishes them with
 `latest.json`, `SHA256SUMS` and your notes on GitHub. Installed apps check that

@@ -34,7 +34,8 @@ install themselves.
 | System | File |
 |---|---|
 | Windows 10 or 11 | `x64-setup.exe`, needs no administrator rights |
-| macOS 13 or later | `arm64.dmg` for Apple processors, `x64.dmg` for Intel |
+| macOS 13 or later, Intel processor | `x64.dmg` |
+| macOS, Apple processor | Not yet: it follows once it is tested |
 | Ubuntu 22.04 or later, Debian | `amd64.deb` |
 | Other Linux | `amd64.AppImage` |
 
