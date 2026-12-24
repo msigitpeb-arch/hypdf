@@ -129,6 +129,7 @@
     padding: 16px 0 0;
     border-top: 1px solid var(--line);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     font-size: 14px;
   }

@@ -147,6 +147,7 @@
     margin: 20px 0 0;
     padding: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     font-size: 14px;
   }
@@ -185,6 +186,15 @@
     justify-content: space-between;
     gap: 16px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .files span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .files span:last-child {
+    flex: none;
   }
 
   .advice {
