@@ -20,7 +20,7 @@
 
 <header>
   <img src={icon} alt="" width="32" height="32" />
-  <b>PDF Tools</b>
+  <b>Hyper PDF</b>
 </header>
 <main>
   {#if route.tool === 'merge'}

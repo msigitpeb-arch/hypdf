@@ -1,5 +1,5 @@
 ---
-name: PDF Tools
+name: Hyper PDF
 description: Offline desktop PDF tools with the look of BentoPDF
 colors:
   page: "#222222"
@@ -106,7 +106,7 @@ components:
     padding: "10px"
 ---
 
-# Design System: PDF Tools
+# Design System: Hyper PDF
 
 Visual reference: [BentoPDF](https://github.com/alam00000/bentopdf/) 2.8.12, commit `6436bf4`
 (AGPL-3.0). We follow its look and write our own code. Its name, logo and marketing pages are

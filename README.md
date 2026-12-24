@@ -1,4 +1,4 @@
-# pdf-tools
+# Hyper PDF
 
 Offline desktop PDF tools: edit, sign, JPG to PDF, merge, split, extract, delete,
 organize, compress and crop. A multi tool arranges pages of several files, and a workflow

@@ -40,7 +40,7 @@ fn main() {
         ])
         .run(tauri::generate_context!());
     if let Err(error) = result {
-        eprintln!("PDF Tools could not start: {error}");
+        eprintln!("Hyper PDF could not start: {error}");
         std::process::exit(1);
     }
 }
