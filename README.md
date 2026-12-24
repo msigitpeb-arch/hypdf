@@ -1,12 +1,12 @@
 # pdf-tools
 
-Offline desktop PDF tools: merge, split, extract, delete, organize, compress and crop.
+Offline desktop PDF tools: edit, merge, split, extract, delete, organize, compress and crop.
 
 The engine never edits a source file and never saves a result that fails verification.
 
 ## Crates
 
-- `crates/pdf-engine`: arrange pages, merge, compress, zip, verify, page previews
+- `crates/pdf-engine`: edit text, add marks, arrange pages, merge, compress, zip, verify, page previews
 - `crates/pdf-cli`: `pdf-tools` command, a thin front end for testing the engine
 - `app/src-tauri`: the desktop app (Tauri v2); thin commands around the engine
 - `app/src`: its interface (Svelte 5), following `DESIGN.md`
@@ -53,9 +53,21 @@ all commands.
   signatures. The merge report lists every case.
 - Cropping hides content outside the frame; it stays in the file. Cropped and rotated pages
   are compared with one renderer instead of two.
+- Editing replaces text line by line and does not move text to the next line. It uses the
+  font inside the PDF; letters that font lacks are named and nothing is changed. Vertical
+  text, invisible text over scans, and text inside embedded drawings cannot be edited.
+- Underlines and boxes drawn around edited text keep their size.
 - The size limit re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.
+
+## How text is edited
+
+`edit/content.rs` splits the page content into instructions, `edit/shown.rs` follows them to
+find every letter, and `edit/line.rs` joins neighbours that look alike into lines. Only the
+instructions of an edited line are rewritten, and the pen ends where it did before, so
+everything after them stays in place. The check then compares the page outside the edited
+lines and marks with the original.
 
 ## How a size limit is met
 
