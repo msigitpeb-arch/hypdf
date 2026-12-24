@@ -1,47 +1,51 @@
 #!/usr/bin/env bash
-# Builds the Windows installer of the version in tauri.conf.json, signs it and publishes it on
-# GitHub. Installed apps then update themselves. `--dry-run` stops before publishing.
+# Publishes the version in tauri.conf.json on GitHub, for Windows, macOS and Linux. Installed
+# apps then update themselves. `--dry-run` stops before publishing. The Windows installer is
+# built here, the others come from GitHub Actions. All are signed here, so that the key never
+# leaves this computer.
 set -euo pipefail
 source "$(dirname "$0")/build-env.sh"
 cd "$root"
 repo=msigitpeb-arch/hypdf
 key="${HYPER_PDF_KEY:-$HOME/.tauri/hyper-pdf.key}"
 version="$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
+commit="$(git rev-parse HEAD)"
 out="$root/target/release-$version"
 
-notes="$root/docs/releases/$version.md"
-[[ -f "$notes" ]] || { echo "Describe the version first: $notes" >&2; exit 1; }
-[[ -f "$key" ]] || { echo "The signing key is missing: $key" >&2; exit 1; }
+fail() { echo "$1" >&2; exit 1; }
+notes="docs/releases/$version.md"
+[[ -f "$notes" ]] || fail "Describe the version first: $notes"
+[[ -f "$key" ]] || fail "The signing key is missing: $key"
+git diff --quiet HEAD || fail "Commit your changes first."
 if [[ "${1:-}" != "--dry-run" ]]; then
   git fetch --quiet origin
-  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] && git diff --quiet HEAD ||
-    { echo "Release from a pushed main without local changes." >&2; exit 1; }
+  [[ "$commit" == "$(git rev-parse origin/main)" ]] || fail "Release from a pushed main."
   if gh release view "v$version" --repo "$repo" >/dev/null 2>&1; then
-    echo "v$version is already published. Raise the version in tauri.conf.json first." >&2
-    exit 1
+    fail "v$version is already published. Raise the version in tauri.conf.json first."
   fi
 fi
+run="$(gh run list --repo "$repo" --workflow bundles.yml --commit "$commit" --status success \
+  --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+[[ -n "$run" ]] || fail "GitHub Actions has no finished bundles for $commit yet."
 
-TAURI_SIGNING_PRIVATE_KEY="$(cat "$key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" \
-  bash scripts/app.sh build --bundles nsis \
-  --config '{"bundle":{"createUpdaterArtifacts":true}}' -- --profile dist
+rm -rf "$out" && mkdir -p "$out/download"
+gh run download "$run" --repo "$repo" --pattern 'bundles-*' --dir "$out/download"
+mv "$out"/download/*/* "$out/" && rm -r "$out/download"
+bash scripts/app.sh build --bundles nsis -- --profile dist
+cp "target/dist/bundle/nsis/Hyper PDF_${version}_x64-setup.exe" \
+  "$out/Hyper-PDF_${version}_x64-setup.exe"
 
-installer="Hyper-PDF_${version}_x64-setup.exe"
-mkdir -p "$out"
-built="target/dist/bundle/nsis/Hyper PDF_${version}_x64-setup.exe"
-cp "$built" "$out/$installer"
-node - "$version" "$built.sig" "https://github.com/$repo/releases/download/v$version/$installer" \
-  > "$out/latest.json" <<'JS'
-const [version, signature, url] = process.argv.slice(2);
-const platforms = {
-  'windows-x86_64': { signature: require('fs').readFileSync(signature, 'utf8'), url },
-};
-console.log(JSON.stringify({ version, pub_date: new Date().toISOString(), platforms }, null, 2));
-JS
-(cd "$out" && sha256sum "$installer" > SHA256SUMS)
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
+for file in "$out"/*.{exe,AppImage,deb,app.tar.gz}; do
+  TAURI_SIGNING_PRIVATE_KEY="$(cat "$key")" bash scripts/app.sh signer sign \
+    "$(cygpath -m "$file" 2>/dev/null || echo "$file")" >/dev/null
+done
+node scripts/latest-json.mjs "$version" "$out" \
+  "https://github.com/$repo/releases/download/v$version" > "$out/latest.json"
+rm "$out"/*.sig
+(cd "$out" && sha256sum -- * > "$root/target/SHA256SUMS" && mv "$root/target/SHA256SUMS" .)
 echo "Ready in $out"
 [[ "${1:-}" == "--dry-run" ]] && exit 0
 
-gh release create "v$version" --repo "$repo" --target "$(git rev-parse HEAD)" \
-  --title "Hyper PDF $version" --notes-file "$notes" --generate-notes \
-  "$out/$installer" "$out/latest.json" "$out/SHA256SUMS"
+gh release create "v$version" --repo "$repo" --target "$commit" --title "Hyper PDF $version" \
+  --notes-file "$notes" --generate-notes "$out"/*

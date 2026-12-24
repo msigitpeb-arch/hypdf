@@ -1,0 +1,18 @@
+// Prints latest.json, which tells installed apps where the newest version is.
+// Usage: node latest-json.mjs VERSION FOLDER DOWNLOAD_URL
+import { readFileSync } from 'node:fs';
+
+const [version, folder, url] = process.argv.slice(2);
+const FILES = {
+  'windows-x86_64': 'x64-setup.exe',
+  'darwin-aarch64': 'arm64.app.tar.gz',
+  'darwin-x86_64': 'x64.app.tar.gz',
+  'linux-x86_64': 'amd64.AppImage',
+  'linux-x86_64-deb': 'amd64.deb',
+};
+const entries = Object.entries(FILES).map(([platform, ending]) => {
+  const file = `Hyper-PDF_${version}_${ending}`;
+  return [platform, { signature: readFileSync(`${folder}/${file}.sig`, 'utf8'), url: `${url}/${file}` }];
+});
+const latest = { version, pub_date: new Date().toISOString(), platforms: Object.fromEntries(entries) };
+console.log(JSON.stringify(latest, null, 2));

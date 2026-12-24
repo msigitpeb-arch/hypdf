@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Change, Point, Rgb } from '../lib/engine';
+  import { withShortcut } from '../lib/keys';
   import { LINE_HEIGHT, noteArea } from '../lib/note';
 
   interface Props {
@@ -41,7 +42,7 @@
 
   function press(event: KeyboardEvent) {
     if (event.key === 'Escape') cancel();
-    if (event.key === 'Enter' && event.ctrlKey) void finish();
+    if (event.key === 'Enter' && withShortcut(event)) void finish();
   }
 
   const focus = (field: HTMLTextAreaElement) => field.focus();

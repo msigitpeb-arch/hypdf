@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { OpenedFile } from '../lib/engine';
+  import { withShortcut } from '../lib/keys';
   import type { PageList } from '../lib/pages.svelte';
   import { sortable } from '../lib/sortable';
   import PageCard from './PageCard.svelte';
@@ -35,7 +36,7 @@
     const key = event.key.toLowerCase();
     const focused = target.closest<HTMLElement>('[data-key]')?.dataset.key;
     const keys = focused === undefined ? list.selected : list.affected(Number(focused));
-    if (event.ctrlKey || event.metaKey) {
+    if (withShortcut(event)) {
       if (key === 'a') list.selectAll();
       else if (!editable) return;
       else if (key === 'y' || (key === 'z' && event.shiftKey)) list.redo();

@@ -1,0 +1,7 @@
+{
+  "mainBinaryName": "hyper-pdf",
+  "bundle": {
+    "targets": ["deb", "appimage"],
+    "resources": { "../../.tools/libpdfium.so": "libpdfium.so", "../../licenses/*": "licenses/" }
+  }
+}

@@ -34,15 +34,23 @@ The last command writes the Windows installer to `target/dist/bundle/nsis`. It n
 installer needs no administrator rights. It downloads WebView2 if the PC does not have it;
 Windows 11 and current Windows 10 do.
 
+macOS and Linux bundles are built and tested by GitHub Actions
+(`.github/workflows/bundles.yml`): a disk image per Mac processor (macOS 13 or later), and a deb
+and an AppImage for x64 Linux (Ubuntu 22.04 or later). To build them on such a computer, run
+`bash scripts/pdfium.sh` first.
+
     cd app && npm run check && npm test
 
 ## Releasing a version
 
 1. Raise `version` in `app/src-tauri/tauri.conf.json`, then merge into main and push.
 2. Describe it in `docs/releases/<version>.md`: a bold summary line, then what people will notice.
-3. `bash scripts/release.sh` (`--dry-run` builds without publishing).
+3. Wait until "macOS and Linux bundles" has finished on GitHub, about half an hour. It does not
+   start for changes to documentation only; start it by hand then.
+4. On Windows: `bash scripts/release.sh` (`--dry-run` builds without publishing).
 
-It signs the installer and publishes it with `latest.json` on GitHub. Installed apps check that
+It builds the Windows installer, fetches the other bundles, signs them all and publishes them with
+`latest.json`, `SHA256SUMS` and your notes on GitHub. Installed apps check that
 file when they open and when the internet comes back, and update themselves. This needs the
 repository to be public.
 

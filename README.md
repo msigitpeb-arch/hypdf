@@ -3,7 +3,7 @@
   <h1>Hyper PDF</h1>
   <p>PDF tools that work offline and check their own results.</p>
   <p>
-    <a href="https://github.com/msigitpeb-arch/hypdf/releases/latest">Download for Windows</a> ·
+    <a href="https://github.com/msigitpeb-arch/hypdf/releases/latest">Download</a> ·
     <a href="https://github.com/msigitpeb-arch/hypdf/releases">Releases</a> ·
     <a href="docs/limits.md">Known limits</a> ·
     <a href="docs/development.md">Development</a>
@@ -27,18 +27,24 @@ leave the computer. The app goes online only to look for a new version on GitHub
 
 ## Install
 
-Download `Hyper-PDF_<version>_x64-setup.exe` from the
-[latest release](https://github.com/msigitpeb-arch/hypdf/releases/latest) and open it. It needs no
-administrator rights, and later versions install themselves.
+Download the file for your computer from the
+[latest release](https://github.com/msigitpeb-arch/hypdf/releases/latest) and open it. Later versions
+install themselves.
 
-Windows may warn about an unknown publisher, because the installer has no paid code-signing
-certificate. Each release lists the SHA-256 checksum of its installer.
+| System | File |
+|---|---|
+| Windows 10 or 11 | `x64-setup.exe`, needs no administrator rights |
+| macOS 13 or later | `arm64.dmg` for Apple processors, `x64.dmg` for Intel |
+| Ubuntu 22.04 or later, Debian | `amd64.deb` |
+| Other Linux | `amd64.AppImage` |
 
-There is no macOS or Linux version yet.
+The app is not registered with Apple or Microsoft. Windows may warn about an unknown publisher. A Mac
+blocks the first start until you allow it under System Settings, Privacy & Security. Each release
+lists the SHA-256 checksums of its files.
+
+The macOS and Linux versions are new and less tested than the one for Windows.
 
 ## Compression presets
-
-These arrive with the version after 0.2.0.
 
 | Preset | Scans and photos |
 |---|---|

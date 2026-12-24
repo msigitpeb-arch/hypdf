@@ -6,6 +6,12 @@
   are compared with one renderer instead of two.
 - A workflow with a size limit and a zip applies the limit to the zip when it holds one PDF,
   and to each PDF otherwise.
+- The bundles are not registered with Apple or Microsoft. A Mac blocks the first start of a
+  downloaded copy until it is allowed under System Settings, Privacy & Security.
+- On macOS and Linux, opening, saving and updating are tested; editing, signing and the other tools
+  are not yet. macOS is tested with version 15 only.
+- Installing an update of the deb package asks for the password of the computer. The AppImage
+  updates without it.
 - Saved workflows stay on this computer, in the storage of the app.
 - Editing replaces text line by line and does not move text to the next line. It uses the
   font inside the PDF; letters that font lacks are named and nothing is changed. Vertical

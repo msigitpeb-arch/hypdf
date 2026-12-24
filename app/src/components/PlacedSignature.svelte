@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Bounds } from '../lib/engine';
+  import { withShortcut } from '../lib/keys';
   import { moveArea, resizeArea } from '../lib/sign';
   import Icon from './Icon.svelte';
 
@@ -55,7 +56,7 @@
       Delete: remove,
     };
     const act = moves[event.key];
-    if (!act || event.ctrlKey || event.altKey) return;
+    if (!act || withShortcut(event) || event.altKey) return;
     event.preventDefault();
     act();
   }

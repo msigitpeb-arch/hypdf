@@ -1,3 +1,4 @@
+#![cfg(windows)]
 #![allow(clippy::unwrap_used)]
 
 use std::process::Command;
@@ -5,7 +6,6 @@ use std::process::Command;
 use pdf_engine::package::Zip;
 
 #[test]
-#[cfg(windows)]
 fn windows_can_extract_the_zip() {
     let contents: Vec<u8> = (0..200_000_u32).flat_map(|n| (n % 977).to_le_bytes()).collect();
     let folder = std::env::temp_dir().join(format!("pdf-tools-zip-{}", std::process::id()));
