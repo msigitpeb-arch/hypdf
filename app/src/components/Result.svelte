@@ -1,6 +1,7 @@
 <script lang="ts">
   import { showResult, type Report } from '../lib/engine';
   import { formatSize, plural } from '../lib/format';
+  import { groupLosses } from '../lib/losses';
   import Icon from './Icon.svelte';
   import WorstAreas from './WorstAreas.svelte';
 
@@ -13,13 +14,6 @@
   let { report, note, limit, startOver }: Props = $props();
 
   const LISTED = 8;
-  const LOSSES: Record<string, string> = {
-    signature: 'was signed. The copy is no longer signed.',
-    tags: 'had accessibility tags for screen readers. They are not in the result.',
-    scripts: 'had scripts, such as calculated form fields. They are not in the result.',
-    xfa: 'had an XFA form. Only its standard fields are in the result.',
-    labels: 'had its own page labels, such as i, ii, iii. The result counts from 1.',
-  };
 
   const first = $derived(report.files[0]);
   const missed = $derived(report.limitMet === false);
@@ -67,8 +61,20 @@
       <Icon name="warning" />{plural(report.changedPages, 'page')} with re-encoded scans or photos
     </li>
   {/if}
-  {#each report.losses as loss (loss.kind + loss.file)}
-    <li class="warn"><Icon name="warning" />{loss.file} {LOSSES[loss.kind]}</li>
+  {#each groupLosses(report.losses) as { kind, text, files } (kind)}
+    <li class="warn">
+      <Icon name="warning" />
+      {#if files.length === 1}
+        {text}
+      {:else}
+        <details open={kind === 'signature'}>
+          <summary>{text} <span class="toggle">File names</span></summary>
+          <ul class="names">
+            {#each files as file (file)}<li>{file}</li>{/each}
+          </ul>
+        </details>
+      {/if}
+    </li>
   {/each}
 </ul>
 
@@ -131,6 +137,30 @@
   .facts li {
     display: flex;
     gap: 10px;
+  }
+
+  details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  summary {
+    list-style: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .toggle {
+    color: var(--link);
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+
+  .names {
+    margin-top: 8px;
+    gap: 4px;
+    color: var(--muted);
+    user-select: text;
   }
 
   .files li {
