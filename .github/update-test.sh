@@ -63,22 +63,6 @@ press_update_linux() {
   sleep 1; import -window root "screens/$1-pressed.png"
 }
 
-press_update_macos() {
-  osascript <<'APPLESCRIPT'
-tell application "System Events" to tell process "Hyper PDF"
-  repeat with element in (entire contents of window 1)
-    try
-      if role of element is "AXButton" and ((name of element as text) & (description of element as text)) contains "Update now" then
-        click element
-        return "Clicked Update now"
-      end if
-    end try
-  end repeat
-  error "The update card is not there yet."
-end tell
-APPLESCRIPT
-}
-
 test_linux() {
   export DISPLAY=:98 WEBKIT_DISABLE_DMABUF_RENDERER=1
   Xvfb :98 -screen 0 1280x900x24 & sleep 1
@@ -111,7 +95,7 @@ test_macos() {
   rm -rf "$app" && cp -R "target/dist/bundle/macos/Hyper PDF.app" /Applications/
   open -a "$app"
   sleep 10; screencapture -x screens/update-card.png
-  await press_update_macos
+  await osascript .github/press-button.applescript "Update now"
   has_version() { [[ "$(defaults read "$app/Contents/Info" CFBundleShortVersionString)" == "$version" ]]; }
   await has_version
   sleep 10; screencapture -x screens/update.png
