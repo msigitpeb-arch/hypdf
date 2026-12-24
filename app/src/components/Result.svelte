@@ -1,0 +1,148 @@
+<script lang="ts">
+  import { showResult, type Report } from '../lib/engine';
+  import { formatSize, plural } from '../lib/format';
+  import Icon from './Icon.svelte';
+  import WorstAreas from './WorstAreas.svelte';
+
+  interface Props {
+    report: Report;
+    note?: string;
+    limit?: string;
+    startOver: () => void;
+  }
+  let { report, note, limit, startOver }: Props = $props();
+
+  const LISTED = 8;
+  const LOSSES: Record<string, string> = {
+    signature: 'was signed. The copy is no longer signed.',
+    tags: 'had accessibility tags for screen readers. They are not in the result.',
+    scripts: 'had scripts, such as calculated form fields. They are not in the result.',
+    xfa: 'had an XFA form. Only its standard fields are in the result.',
+    labels: 'had its own page labels, such as i, ii, iii. The result counts from 1.',
+  };
+
+  const first = $derived(report.files[0]);
+  const missed = $derived(report.limitMet === false);
+  const title = $derived.by(() => {
+    if (report.files.length !== 1 || !first) return `${plural(report.files.length, 'file')} saved`;
+    const size = formatSize(first.size);
+    if (limit === undefined) return `${first.name} saved`;
+    return missed ? `${size}, over your ${limit} limit` : `${size}, under your ${limit} limit`;
+  });
+  const readers = $derived(report.secondCheck ? ' with two PDF readers' : '');
+
+  let error = $state('');
+  const show = (inFolder: boolean) =>
+    showResult(inFolder).catch((reason: unknown) => (error = String(reason)));
+</script>
+
+<div class={['headline', { missed }]} role="status">
+  <Icon name={missed ? 'warning' : 'check'} size={24} />
+  <div>
+    <h1>{title}</h1>
+    <p class="hint">
+      {#if limit === undefined && first && report.files.length === 1}{formatSize(first.size)}.{/if}
+      {note ?? ''}
+      {#if missed}This is the smallest size that stays readable.{/if}
+    </p>
+  </div>
+</div>
+
+<ul class="facts">
+  <li class="good"><Icon name="check" />{plural(report.pages, 'page')} compared{readers}, 0 problems</li>
+  {#if report.changedPages === 0}
+    <li class="good"><Icon name="check" />The content of every page looks exactly like the original</li>
+  {:else}
+    <li class="good"><Icon name="check" />Text, fonts, charts and logos are unchanged</li>
+    <li class="warn">
+      <Icon name="warning" />{plural(report.changedPages, 'page')} with re-encoded scans or photos
+    </li>
+  {/if}
+  {#each report.losses as loss (loss.kind + loss.file)}
+    <li class="warn"><Icon name="warning" />{loss.file} {LOSSES[loss.kind]}</li>
+  {/each}
+</ul>
+
+{#if report.files.length > 1}
+  <ul class="files">
+    {#each report.files.slice(0, LISTED) as file (file.name)}
+      <li><span>{file.name}</span><span>{formatSize(file.size)}</span></li>
+    {/each}
+    {#if report.files.length > LISTED}<li>and {report.files.length - LISTED} more</li>{/if}
+  </ul>
+{/if}
+
+{#if report.result !== null}<WorstAreas result={report.result} pages={report.worst} />{/if}
+{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+<div class="actions">
+  <button class="primary" onclick={() => show(false)}>
+    {report.files.length > 1 ? 'Open first file' : 'Open file'}
+  </button>
+  <button class="secondary" onclick={() => show(true)}><Icon name="folder-open" />Show in folder</button>
+  <button class="secondary last" onclick={startOver}>Start over</button>
+</div>
+
+<style>
+  .headline {
+    display: flex;
+    gap: 12px;
+    color: var(--success);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .headline > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .headline :global(.icon) {
+    margin-top: 4px;
+  }
+
+  .missed,
+  .warn :global(.icon) {
+    color: var(--warning);
+  }
+
+  .good :global(.icon) {
+    color: var(--success);
+  }
+
+  ul {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .facts li {
+    display: flex;
+    gap: 10px;
+  }
+
+  .files li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .files {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .last {
+    margin-left: auto;
+  }
+</style>

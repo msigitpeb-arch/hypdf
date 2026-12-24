@@ -1,0 +1,59 @@
+<script lang="ts">
+  import Home from './components/Home.svelte';
+  import { route } from './lib/route.svelte';
+  import Compress from './tools/Compress.svelte';
+  import Crop from './tools/Crop.svelte';
+  import Merge from './tools/Merge.svelte';
+  import Organize from './tools/Organize.svelte';
+  import PickPages from './tools/PickPages.svelte';
+  import Split from './tools/Split.svelte';
+</script>
+
+<!-- The web view's own menu offers actions like Reload that would lose the current work. -->
+<svelte:window oncontextmenu={(event) => event.preventDefault()} />
+
+<header>
+  <b>PDF Tools</b>
+</header>
+<main>
+  {#if route.tool === 'merge'}
+    <Merge />
+  {:else if route.tool === 'split'}
+    <Split />
+  {:else if route.tool === 'extract' || route.tool === 'delete'}
+    <PickPages mode={route.tool} />
+  {:else if route.tool === 'organize'}
+    <Organize />
+  {:else if route.tool === 'compress'}
+    <Compress />
+  {:else if route.tool === 'crop'}
+    <Crop />
+  {:else}
+    <Home />
+  {/if}
+</main>
+
+<style>
+  header {
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    background: var(--page);
+    border-bottom: 1px solid var(--line);
+  }
+
+  b {
+    color: var(--strong);
+    font-size: 18px;
+  }
+
+  main {
+    max-width: 1328px;
+    margin: auto;
+    padding: 32px 24px;
+  }
+</style>

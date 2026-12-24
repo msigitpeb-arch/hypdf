@@ -1,0 +1,83 @@
+export type ToolId = 'merge' | 'split' | 'extract' | 'delete' | 'organize' | 'compress' | 'crop';
+
+export interface Tool {
+  id: ToolId;
+  name: string;
+  icon: string;
+  /** Shown on the card. */
+  summary: string;
+  /** Shown on the tool's own page. */
+  description: string;
+}
+
+export const CATEGORIES: { name: string; tools: Tool[] }[] = [
+  {
+    name: 'Organize pages',
+    tools: [
+      {
+        id: 'merge',
+        name: 'Merge PDF',
+        icon: 'browsers',
+        summary: 'Combine PDFs into one file',
+        description: 'Combine PDFs into one file, in the order you choose.',
+      },
+      {
+        id: 'split',
+        name: 'Split PDF',
+        icon: 'scissors',
+        summary: 'Break one PDF into parts',
+        description: 'Break one PDF into several files. The original stays as it is.',
+      },
+      {
+        id: 'extract',
+        name: 'Extract Pages',
+        icon: 'squares-four',
+        summary: 'Save chosen pages as a new file',
+        description: 'Save the pages you choose as a new file. Click to select, Shift+click for a range.',
+      },
+      {
+        id: 'delete',
+        name: 'Delete Pages',
+        icon: 'trash',
+        summary: 'Remove pages you do not need',
+        description: 'Save a copy without the pages you choose. Click to select, Shift+click for a range.',
+      },
+      {
+        id: 'organize',
+        name: 'Duplicate & Organize',
+        icon: 'files',
+        summary: 'Reorder, copy and rotate pages',
+        description: 'Drag pages to reorder them. Click to select, Shift+click for a range.',
+      },
+    ],
+  },
+  {
+    name: 'Optimize and adjust',
+    tools: [
+      {
+        id: 'compress',
+        name: 'Compress PDF',
+        icon: 'lightning',
+        summary: 'Make a file smaller',
+        description: 'Make a PDF smaller, without changes or to a size you need.',
+      },
+      {
+        id: 'crop',
+        name: 'Crop PDF',
+        icon: 'crop',
+        summary: 'Trim the page margins',
+        description: 'Trim the margins. The content outside the frame is hidden, not erased.',
+      },
+    ],
+  },
+];
+
+export const TOOLS = new Map(
+  CATEGORIES.flatMap(({ tools }) => tools).map((tool) => [tool.id, tool]),
+);
+
+export function findTool(id: ToolId): Tool {
+  const tool = TOOLS.get(id);
+  if (!tool) throw new Error(`unknown tool ${id}`);
+  return tool;
+}
