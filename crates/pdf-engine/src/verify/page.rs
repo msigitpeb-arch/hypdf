@@ -1,0 +1,174 @@
+use std::collections::hash_map::DefaultHasher;
+use std::collections::BTreeSet;
+use std::hash::{Hash, Hasher};
+
+use mupdf::pdf::{PdfDocument, PdfObject, PdfPage};
+use mupdf::text_page::TextPageFlags;
+use mupdf::{Colorspace, Context, Matrix};
+
+use super::{Check, Difference, PagePair};
+use crate::object::{get, items};
+use crate::Result;
+
+/// PDF points to pixels: 100 dpi.
+const SCALE: f32 = 100.0 / 72.0;
+const BOXES: [&str; 2] = ["MediaBox", "CropBox"];
+const FONT_FILES: [&str; 3] = ["FontFile", "FontFile2", "FontFile3"];
+
+pub struct Outcome {
+    pub failed: Vec<Check>,
+    pub difference: Difference,
+}
+
+pub struct Checker<'a> {
+    merged: &'a PdfDocument,
+    fonts_repacked: bool,
+}
+
+impl<'a> Checker<'a> {
+    pub fn new(merged: &'a PdfDocument, fonts_repacked: bool) -> Self {
+        // Both sides are drawn without colour management so that a document-wide output
+        // profile, which a merged file cannot keep per source, does not hide real changes.
+        Context::get().disable_icc();
+        Self { merged, fonts_repacked }
+    }
+
+    pub fn compare(&self, source: &PdfDocument, pair: PagePair) -> Result<Outcome> {
+        let before = source.load_pdf_page(pair.page as i32)?;
+        let after = self.merged.load_pdf_page(pair.result as i32)?;
+        let offset = pair.result - pair.page;
+        let mut failed = Vec::new();
+        let mut expect = |check, same: bool| {
+            if !same {
+                failed.push(check);
+            }
+        };
+        expect(Check::PageSize, geometry(&before)? == geometry(&after)?);
+        expect(Check::Text, text(&before)? == text(&after)?);
+        expect(Check::Links, links(&before, offset)? == links(&after, 0)?);
+        expect(Check::Fonts, self.fonts(&before)? == self.fonts(&after)?);
+        expect(Check::Annotations, annotations(&before)? == annotations(&after)?);
+        let difference = Difference::between(&render(&before)?, &render(&after)?);
+        Ok(Outcome { failed, difference })
+    }
+}
+
+fn render(page: &PdfPage) -> Result<Vec<u8>> {
+    let matrix = Matrix::new_scale(SCALE, SCALE);
+    let pixmap = page.to_pixmap(&matrix, &Colorspace::device_rgb(), false, true)?;
+    Ok(pixmap.samples().to_vec())
+}
+
+/// Every character with its place in hundredths of a point.
+fn text(page: &PdfPage) -> Result<Vec<(Option<char>, i32, i32)>> {
+    let text = page.to_text_page(TextPageFlags::empty())?;
+    let hundredths = |v: f32| (v * 100.0).round() as i32;
+    let mut characters = Vec::new();
+    for block in text.blocks() {
+        for line in block.lines() {
+            characters.extend(
+                line.chars()
+                    .map(|c| (c.char(), hundredths(c.origin().x), hundredths(c.origin().y))),
+            );
+        }
+    }
+    Ok(characters)
+}
+
+fn geometry(page: &PdfPage) -> Result<(Vec<Vec<u32>>, i32)> {
+    let mut boxes = Vec::new();
+    for key in BOXES {
+        let corners = match page.object().get_dict_inheritable(key)? {
+            Some(value) => {
+                items(&value)?.iter().map(|v| Ok(v.as_float()?.to_bits())).collect::<Result<_>>()?
+            }
+            None => Vec::new(),
+        };
+        boxes.push(corners);
+    }
+    let rotation = match page.object().get_dict_inheritable("Rotate")? {
+        Some(value) if value.is_number()? => value.as_int()?,
+        _ => 0,
+    };
+    Ok((boxes, rotation))
+}
+
+fn links(page: &PdfPage, offset: usize) -> Result<Vec<String>> {
+    let mut links: Vec<String> = page
+        .links()?
+        .map(|link| match link.dest {
+            Some(d) => {
+                format!("{:?} {} {:?}", link.bounds, d.loc.page_number as usize + offset, d.kind)
+            }
+            None => format!("{:?} {}", link.bounds, link.uri),
+        })
+        .collect();
+    links.sort();
+    Ok(links)
+}
+
+fn annotations(page: &PdfPage) -> Result<Vec<Vec<u8>>> {
+    let Some(list) = get(&page.object(), "Annots")? else {
+        return Ok(Vec::new());
+    };
+    items(&list)?
+        .iter()
+        .filter_map(|a| get(a, "Subtype").transpose())
+        .map(|subtype| Ok(subtype?.as_name()?))
+        .collect()
+}
+
+impl Checker<'_> {
+    /// Font names plus a fingerprint of the embedded font program.
+    fn fonts(&self, page: &PdfPage) -> Result<BTreeSet<(Vec<u8>, u64)>> {
+        let mut found = BTreeSet::new();
+        let resources = page.object().get_dict_inheritable("Resources")?;
+        let Some(fonts) = resources.map(|r| get(&r, "Font")).transpose()?.flatten() else {
+            return Ok(found);
+        };
+        for index in 0..i32::try_from(fonts.dict_len()?).unwrap_or(0) {
+            let Some(font) = fonts.get_dict_val(index)? else {
+                continue;
+            };
+            let name = match get(&font, "BaseFont")? {
+                Some(name) if name.is_name()? => name.as_name()?,
+                _ => Vec::new(),
+            };
+            found.insert(if self.fonts_repacked {
+                (without_subset_tag(&name).to_vec(), 0)
+            } else {
+                (name, font_program(&font)?)
+            });
+        }
+        Ok(found)
+    }
+}
+
+/// `ABCDEF+Arial` is a subset of `Arial`.
+fn without_subset_tag(name: &[u8]) -> &[u8] {
+    match name.iter().position(|b| *b == b'+') {
+        Some(6) => without_subset_tag(&name[7..]),
+        _ => name,
+    }
+}
+
+fn font_program(font: &PdfObject) -> Result<u64> {
+    let descendant = match get(font, "DescendantFonts")? {
+        Some(list) => list.get_array(0)?,
+        None => None,
+    };
+    let owner = match descendant {
+        Some(inner) => inner,
+        None => font.try_clone()?,
+    };
+    let Some(descriptor) = get(&owner, "FontDescriptor")? else {
+        return Ok(0);
+    };
+    let mut hasher = DefaultHasher::new();
+    for key in FONT_FILES {
+        if let Some(program) = get(&descriptor, key)? {
+            program.read_stream()?.hash(&mut hasher);
+        }
+    }
+    Ok(hasher.finish())
+}

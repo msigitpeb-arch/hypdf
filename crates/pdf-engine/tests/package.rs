@@ -1,0 +1,23 @@
+#![allow(clippy::unwrap_used)]
+
+use std::process::Command;
+
+use pdf_engine::package::zip_bytes;
+
+#[test]
+#[cfg(windows)]
+fn windows_can_extract_the_zip() {
+    let contents: Vec<u8> = (0..200_000_u32).flat_map(|n| (n % 977).to_le_bytes()).collect();
+    let folder = std::env::temp_dir().join(format!("pdf-tools-zip-{}", std::process::id()));
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(folder.join("a.zip"), zip_bytes("Berkas é.pdf", &contents).unwrap()).unwrap();
+    let status = Command::new("powershell")
+        .args(["-NoProfile", "-Command", "Expand-Archive a.zip out"])
+        .current_dir(&folder)
+        .status()
+        .unwrap();
+    let extracted = std::fs::read(folder.join("out").join("Berkas é.pdf"));
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(status.success());
+    assert!(extracted.unwrap() == contents);
+}

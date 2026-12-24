@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/pdf-engine", "crates/pdf-cli"]
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+too_many_lines = "deny"
+
+[profile.dist]
+inherits = "release"
+strip = true
+lto = "thin"
