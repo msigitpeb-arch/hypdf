@@ -15,6 +15,7 @@ use crate::document::{open, parse, with_large_stack};
 use crate::monitor::Monitor;
 use crate::{EngineError, Result};
 
+pub(crate) use lossless::repack;
 pub use target::{ImageQuality, Outcome};
 
 /// What the size limit applies to.

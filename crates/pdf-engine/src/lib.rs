@@ -4,6 +4,7 @@ mod document;
 pub mod edit;
 mod error;
 mod flate;
+pub mod images;
 pub mod merge;
 pub mod monitor;
 mod native;

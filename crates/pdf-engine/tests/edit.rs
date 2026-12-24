@@ -3,9 +3,10 @@
 mod common;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use pdf_engine::edit::{
-    edit, text_lines, Anchor, Area, Change, Edited, EditedPages, Mark, Replacement, Shape,
+    edit, text_lines, Anchor, Area, Change, Edited, EditedPages, Mark, Replacement, Shape, Stamp,
 };
 use pdf_engine::monitor::Monitor;
 use pdf_engine::preview::Preview;
@@ -158,4 +159,28 @@ fn selecting_covers_whole_lines_between_two_points() {
     let areas = preview.select_text(SHARED, point(from), point(to)).unwrap();
     assert_eq!(areas.len(), 2);
     assert!((areas[1][1].0 - to.0 as f32).abs() < 1.5);
+}
+
+#[test]
+fn signatures_stand_upright_and_share_one_image() {
+    let (sources, pdf) = fixture();
+    let png = common::fixtures(&["editable"])[0].with_file_name("picture.png");
+    let image = Arc::new(std::fs::read(png).unwrap());
+    let area = Area { left: 100.0, top: 300.0, right: 220.0, bottom: 380.0 };
+    let stamp = || Change::Stamp(Stamp { area, image: Arc::clone(&image) });
+    let one = edit(&pdf, &[(SHARED, stamp())]).unwrap();
+    let later = Shape::Rectangle { area, width: 1.0 };
+    let later = Change::Mark(Mark { shape: later, colour: RED });
+    let signed = edit(&pdf, &[(SHARED, stamp()), (ROTATED, stamp()), (SHARED, later)]).unwrap();
+    assert!(signed.pdf.len() < one.pdf.len() + 2500);
+    for page in [SHARED, ROTATED] {
+        let drawn = Preview::from_bytes(&signed.pdf).unwrap().page_image(page, 842).unwrap();
+        let drawn = image::load_from_memory(&drawn).unwrap().to_rgb8();
+        let [r, g, _] = drawn.get_pixel(110, 310).0;
+        let [_, _, b] = drawn.get_pixel(210, 370).0;
+        assert!(r > 150 && g < 110 && b > 150, "page {page}");
+        let [r, g, b] = drawn.get_pixel(110, 370).0;
+        assert!(r > 200 && g > 200 && b > 200, "page {page}");
+    }
+    assert_eq!(issues(&sources, &signed.pdf, signed.pages), []);
 }

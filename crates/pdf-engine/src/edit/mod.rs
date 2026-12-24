@@ -6,6 +6,7 @@ mod matrix;
 mod page;
 mod select;
 mod shown;
+mod stamp;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,11 +15,13 @@ use mupdf::pdf::PdfDocument;
 use crate::document::{parse, to_bytes, with_large_stack};
 use crate::merge::is_signed;
 use crate::Result;
+use stamp::Stamps;
 
 pub use line::Anchor;
 pub use marks::{Area, Mark, Shape};
 pub use page::{text_lines, Replacement, TextLine};
 pub use select::{select_text, Corners, Point};
+pub use stamp::Stamp;
 
 /// Room around changed text for slanted and decorated letters, in points.
 const MARGIN: f32 = 3.0;
@@ -27,6 +30,7 @@ const MARGIN: f32 = 3.0;
 pub enum Change {
     Text(Replacement),
     Mark(Mark),
+    Stamp(Stamp),
 }
 
 /// The parts of a page that are allowed to differ from the original.
@@ -64,6 +68,7 @@ pub fn apply(
     changes: &[(usize, Change)],
 ) -> Result<EditedPages> {
     let mut edited = EditedPages::new();
+    let mut stamps = Stamps::default();
     let pages: BTreeSet<usize> = changes.iter().map(|(page, _)| *page).collect();
     for page in pages {
         let on_page = || changes.iter().filter(|(p, _)| *p == page).map(|(_, change)| change);
@@ -71,7 +76,7 @@ pub fn apply(
         let texts: Vec<_> = on_page()
             .filter_map(|change| match change {
                 Change::Text(replacement) => Some(replacement),
-                Change::Mark(_) => None,
+                Change::Mark(_) | Change::Stamp(_) => None,
             })
             .collect();
         if !texts.is_empty() {
@@ -79,13 +84,19 @@ pub fn apply(
             areas.text.extend(replaced.into_iter().map(around));
         }
         for change in on_page() {
-            let Change::Mark(mark) = change else {
-                continue;
-            };
-            let area = grown(marks::draw(doc, page, mark)?);
-            match mark.shape {
-                Shape::Text { .. } => areas.text.push(area),
-                _ => areas.marks.push(area),
+            match change {
+                Change::Text(_) => {}
+                Change::Stamp(stamp) => {
+                    stamps.add(doc, page, stamp)?;
+                    areas.marks.push(grown(stamp.area));
+                }
+                Change::Mark(mark) => {
+                    let area = grown(marks::draw(doc, page, mark)?);
+                    match mark.shape {
+                        Shape::Text { .. } => areas.text.push(area),
+                        _ => areas.marks.push(area),
+                    }
+                }
             }
         }
         edited.insert(page, areas);
