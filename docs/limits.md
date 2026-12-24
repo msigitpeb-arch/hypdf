@@ -8,7 +8,7 @@
   and to each PDF otherwise.
 - The bundles are not registered with Apple or Microsoft. A Mac blocks the first start of a
   downloaded copy until it is allowed under System Settings, Privacy & Security.
-- On macOS and Linux, opening, saving and updating are tested; editing, signing and the other tools
+- On macOS and Linux, opening, saving, updating, editing and signing are tested; the other tools
   are not yet. macOS is tested with version 15 only.
 - Installing an update of the deb package asks for the password of the computer. The AppImage
   updates without it.
@@ -19,7 +19,8 @@
 - Underlines and boxes drawn around edited text keep their size.
 - Signing places a picture of a signature. It is not a certificate and proves nothing about
   who signed. PDF readers show it as locked, but a PDF editor can still remove it.
-- Typed signatures use the handwriting fonts of the computer.
+- Typed signatures use the handwriting fonts of the computer. Linux often has none, and then shows
+  them in a plain font.
 - JPG to PDF keeps JPEG data as it is and PNG pixels without loss; PNG images with 16 bits
   per colour are stored with 8. The check compares the images, not a drawing of the pages.
 - Compressing re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
