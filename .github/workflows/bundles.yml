@@ -1,9 +1,12 @@
-name: macOS and Linux bundles
+name: Build and release
 
-# scripts/release.sh takes the bundles of the released commit from here and signs them.
+# Builds and tests the app on every system. A version on main that is not published yet is then
+# signed and published, so that merging a new version releases it.
 on:
   push:
-    branches: [main, feat/installers]
+    branches: [main]
+    paths-ignore: ['**.md', docs/**]
+  pull_request:
     paths-ignore: ['**.md', docs/**]
   workflow_dispatch:
 
@@ -12,7 +15,11 @@ permissions:
 
 concurrency:
   group: bundles-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   build:
@@ -24,6 +31,7 @@ jobs:
           - { name: linux-x64, os: ubuntu-22.04, session: dbus-run-session -- }
           - { name: mac-arm64, os: macos-15 }
           - { name: mac-x64, os: macos-15-intel }
+          - { name: windows-x64, os: windows-latest }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -73,8 +81,39 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: 'bundles-${{ matrix.name }}', path: target/bundles, if-no-files-found: error }
       - name: Update an old version to this one
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
         run: ${{ matrix.session }} bash .github/update-test.sh ${{ matrix.name }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'screens-${{ matrix.name }}', path: screens, if-no-files-found: ignore }
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look for a new version
+        id: version
+        run: |
+          version="$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
+          published="$(gh release list --limit 100 --json tagName --jq '.[].tagName')"
+          grep -qxF "v$version" <<< "$published" || echo "new=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.new
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+        if: steps.version.outputs.new
+        working-directory: app
+      - uses: actions/download-artifact@v7
+        if: steps.version.outputs.new
+        with: { pattern: 'bundles-*', path: target/release-files, merge-multiple: true }
+      - name: Sign and publish
+        if: steps.version.outputs.new
+        run: bash scripts/release.sh target/release-files
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
