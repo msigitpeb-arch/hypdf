@@ -52,7 +52,8 @@ and an AppImage for x64 Linux (Ubuntu 22.04 or later). To build them on such a c
 
 It builds the Windows installer, fetches the other bundles, signs them all and publishes them with
 `latest.json`, `SHA256SUMS` and your notes on GitHub. Installed apps check that
-file when they open and when the internet comes back, and update themselves. This needs the
+file when they open, every six hours and when the internet comes back. They show the first part of
+the notes in `docs/releases` in a card, and update when the user presses "Update now". This needs the
 repository to be public.
 
 The signing key is `~/.tauri/hyper-pdf.key` (or the path in `HYPER_PDF_KEY`). It is not in the
