@@ -12,9 +12,11 @@
   import { askToDiscard, chooseTarget, edit, type Change, type OpenedFile } from '../lib/engine';
   import { baseName, plural } from '../lib/format';
   import { Job } from '../lib/job.svelte';
+  import { Picture } from '../lib/picture.svelte';
   import { findTool } from '../lib/tools';
 
   const job = new Job();
+  const picture = new Picture();
   let file = $state.raw<OpenedFile | null>(null);
   let page = $state(0);
   let mode = $state<Mode>('text');
@@ -61,6 +63,7 @@
   {#if file}
     <Workspace {options}>
       <EditPage
+        {picture}
         file={file.id}
         {page}
         size={file.pages[page] ?? [595, 842]}
@@ -93,6 +96,6 @@
 {#snippet action()}
   <div class="bar">
     <span class="hint">{changes.length > 0 ? plural(changes.length, 'change') : 'No changes yet'}</span>
-    <button class="primary" disabled={changes.length === 0} onclick={save}>Save PDF</button>
+    <button class="primary" disabled={changes.length === 0 || picture.error !== ''} onclick={save}>Save PDF</button>
   </div>
 {/snippet}

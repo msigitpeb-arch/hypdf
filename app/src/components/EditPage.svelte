@@ -2,12 +2,13 @@
   import { untrack } from 'svelte';
   import type { Change, Rgb } from '../lib/engine';
   import { marksText, withChange, type Mode } from '../lib/edits';
-  import { Picture } from '../lib/picture.svelte';
+  import type { Picture } from '../lib/picture.svelte';
   import DrawLayer from './DrawLayer.svelte';
   import NoteLayer from './NoteLayer.svelte';
   import TextLayer from './TextLayer.svelte';
 
   interface Props {
+    picture: Picture;
     file: number;
     page: number;
     size: [number, number];
@@ -18,14 +19,14 @@
     changes: Change[];
     commit: (changes: Change[]) => void;
   }
-  let { file, page, size, mode, colour, thickness, changes, commit }: Props = $props();
+  let { picture, file, page, size, mode, colour, thickness, changes, commit }: Props = $props();
 
-  const picture = new Picture();
   let width = $state(1);
   const scale = $derived(width / size[0]);
   const onPage = (list: Change[]) => list.filter((change) => change.page === page);
 
   $effect(() => {
+    void mode; // Changing the tool drops a draft that could not be added.
     const shown = onPage(changes);
     const [from, number] = [file, page];
     untrack(() => void picture.show(from, number, shown));

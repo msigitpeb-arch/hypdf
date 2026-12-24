@@ -46,7 +46,8 @@
     const button = document.getElementById(`line-${open}`);
     open = null;
     await tick();
-    button?.focus({ preventScroll: true });
+    // Not if a click has already moved the focus.
+    if (document.activeElement === document.body) button?.focus({ preventScroll: true });
   }
 
   async function apply(line: number, text: string, anchor: Anchor) {
