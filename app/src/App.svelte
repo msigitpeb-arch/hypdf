@@ -1,4 +1,5 @@
 <script lang="ts">
+  import icon from './assets/icon.png';
   import Home from './components/Home.svelte';
   import { route } from './lib/route.svelte';
   import Compress from './tools/Compress.svelte';
@@ -18,6 +19,7 @@
 <svelte:window oncontextmenu={(event) => event.preventDefault()} />
 
 <header>
+  <img src={icon} alt="" width="32" height="32" />
   <b>PDF Tools</b>
 </header>
 <main>
@@ -55,6 +57,7 @@
     top: 0;
     z-index: 2;
     display: flex;
+    gap: 12px;
     align-items: center;
     padding: 0 24px;
     background: var(--page);

@@ -163,7 +163,7 @@ extension and the ending stay visible.
 
 Minimum window 900 × 600, default 1200 × 800.
 
-- **Header:** 64px, fixed; app name left.
+- **Header:** 64px, fixed; 32px app icon and app name left.
 - **Home:** search field (max 512px, centred, Ctrl+K), then categories. Grid of 5 columns, 4
   below 1100px, 3 below 960px; gap 24px; content max 1280px.
 - **Form tools** (Merge by file, Split, Compress, Extract): centred panel, 672px.
@@ -205,6 +205,11 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 | Duplicate & Organize | `files` |
 | PDF Multi Tool | `stack` |
 | Workflow Builder | `flow-arrow` |
+
+**App icon:** Fold, from the Hyper PDF Fold kit 1.0: four folded pages in #110927 on #fcf2a7.
+The same icon on light and dark. Keep it square, keep a quarter of its size free around it, and
+put no text or badge on it. The installer shows it on #110927. These two colours belong to the
+icon and the installer; the interface keeps its own palette.
 
 ## Components
 
