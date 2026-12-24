@@ -28,10 +28,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v6
+        id: cache
         with:
           path: |
             ~/.cargo/registry
@@ -52,16 +53,25 @@ jobs:
       - run: npm run check && npm test
         working-directory: app
       - run: bash scripts/cargo.sh test --release --workspace
+      - run: bash scripts/cargo.sh build --release -p pdf-cli
       - name: Build the bundles
         run: |
           rm -rf target/dist/bundle
           bash scripts/app.sh build -- --profile dist
+      # Saved before the last test, so that a failure there does not cost a full build next time.
+      - uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Open a PDF in the bundled app
         run: bash .github/smoke-${{ runner.os }}.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'screens-${{ matrix.name }}', path: screens, if-no-files-found: ignore }
       - name: Collect the bundles
         run: bash scripts/collect-bundles.sh ${{ matrix.name }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: 'bundles-${{ matrix.name }}', path: target/bundles, if-no-files-found: error }
