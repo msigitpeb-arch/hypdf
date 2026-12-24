@@ -1,0 +1,185 @@
+"""Generates small PDFs covering features real documents use. Needs pymupdf, pillow, numpy."""
+import io
+import sys
+from pathlib import Path
+
+import numpy as np
+import pymupdf
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+OUT = Path(sys.argv[1])
+A4 = (595, 842)
+
+
+def save(doc, name, **options):
+    doc.save(OUT / name, **options)
+
+
+def linked(name, colour):
+    """Both files use the destination name "intro" on different pages."""
+    doc = pymupdf.open()
+    for number in range(4):
+        page = doc.new_page(width=A4[0], height=A4[1])
+        page.insert_text((72, 100), f"{name} halaman {number + 1}: Rp 1.234,56; é ü ß", color=colour)
+    target = 1 if name == "links_a" else 3
+    dest = f"<</intro[{doc.page_xref(target)} 0 R/XYZ 0 700 null]>>"
+    doc.xref_set_key(doc.pdf_catalog(), "Dests", dest)
+    page = doc[0]
+    page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(72, 200, 200, 220), "uri": "https://example.com/a?b=1"})
+    page.insert_link({"kind": pymupdf.LINK_GOTO, "from": pymupdf.Rect(72, 240, 200, 260), "page": 2})
+    link = doc.get_new_xref()
+    doc.update_object(link, "<</Type/Annot/Subtype/Link/Rect[72 500 200 520]/Border[0 0 0]/Dest/intro>>")
+    kind, annots = doc.xref_get_key(page.xref, "Annots")
+    doc.xref_set_key(page.xref, "Annots", annots[:-1] + f" {link} 0 R]")
+    doc.set_toc([[1, f"Bab {name}", 1], [2, "Bagian é", 2], [1, "Akhir", 4]])
+    save(doc, f"{name}.pdf")
+
+
+def form(name, value):
+    doc = pymupdf.open()
+    page = doc.new_page()
+    widget = pymupdf.Widget()
+    widget.field_name, widget.field_type = "Nama", pymupdf.PDF_WIDGET_TYPE_TEXT
+    widget.field_value, widget.rect = value, pymupdf.Rect(72, 72, 300, 100)
+    page.add_widget(widget)
+    page.add_highlight_annot(pymupdf.Rect(72, 200, 200, 220))
+    save(doc, f"{name}.pdf")
+
+
+def mixed_pages():
+    doc = pymupdf.open()
+    for size, rotation in ((A4, 0), ((842, 595), 0), (A4, 90), ((300, 1200), 270)):
+        page = doc.new_page(width=size[0], height=size[1])
+        page.insert_text((40, 80), f"{size} rotasi {rotation}")
+        page.draw_rect(pymupdf.Rect(40, 100, 200, 200), color=(1, 0, 0), fill=(0.2, 0.6, 0.9))
+        page.set_rotation(rotation)
+    doc[0].set_cropbox(pymupdf.Rect(20, 20, 500, 700))
+    save(doc, "mixed_pages.pdf")
+
+
+def layers():
+    doc = pymupdf.open()
+    page = doc.new_page()
+    shown, hidden = doc.add_ocg("Tampil", on=True), doc.add_ocg("Sembunyi", on=False)
+    page.insert_text((72, 100), "lapisan tampil", oc=shown)
+    page.insert_text((72, 140), "LAPISAN SEMBUNYI", oc=hidden)
+    save(doc, "layers.pdf")
+
+
+def attachment(name):
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 100), name)
+    doc.embfile_add("data.txt", f"isi {name}".encode())
+    save(doc, f"{name}.pdf")
+
+
+def numbered_target():
+    """Some generators write link targets as a page number instead of a page reference."""
+    doc = pymupdf.open()
+    for number in range(3):
+        doc.new_page().insert_text((72, 100), f"nomor {number}")
+    doc.set_toc([[1, "Ke halaman 2", 1]])
+    item = doc.get_toc(False)[0][3]["xref"]
+    doc.xref_set_key(item, "Dest", "[1/XYZ 0 800 null]")
+    doc.xref_set_key(item, "A", "null")
+    save(doc, "numbered_target.pdf")
+
+
+def tagged_bookmark():
+    """Word links bookmarks to the accessibility tags of the heading."""
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 100), "Judul")
+    doc.set_toc([[1, "Judul", 1]])
+    tag = doc.get_new_xref()
+    doc.update_object(tag, "<</Type/StructElem/S/H1>>")
+    doc.xref_set_key(doc.get_toc(False)[0][3]["xref"], "SE", f"{tag} 0 R")
+    save(doc, "tagged_bookmark.pdf")
+
+
+def many_bookmarks():
+    doc = pymupdf.open()
+    doc.new_page()
+    doc.set_toc([[1, f"Butir {n}", 1] for n in range(600)])
+    save(doc, "many_bookmarks.pdf")
+
+
+def scan_page(seed, colour):
+    rng = np.random.default_rng(seed)
+    image = Image.new("RGB", (1240, 1754), (246, 244, 238))
+    draw = ImageDraw.Draw(image)
+    face = ImageFont.load_default(size=17)
+    for row in range(70):
+        text = " ".join(f"{rng.integers(1000, 999999):,}".replace(",", ".") for _ in range(11))
+        draw.text((100, 110 + row * 21), text, fill=(35, 35, 40), font=face)
+    if colour:
+        draw.ellipse((750, 1300, 1050, 1600), outline=(190, 30, 50), width=7)
+        draw.text((805, 1430), "CAP RESMI", fill=(190, 30, 50), font=ImageFont.load_default(size=35))
+    image = image.filter(ImageFilter.GaussianBlur(0.6))
+    noise = rng.normal(0, 4, (1754, 1240, 1))
+    pixels = np.clip(np.asarray(image, float) + noise, 0, 255).astype(np.uint8)
+    image = Image.fromarray(pixels)
+    return image if colour else image.convert("L")
+
+
+def scans():
+    doc = pymupdf.open()
+    for seed, colour in ((1, True), (2, False)):
+        buffer = io.BytesIO()
+        scan_page(seed, colour).save(buffer, "JPEG", quality=92)
+        page = doc.new_page(width=A4[0], height=A4[1])
+        page.insert_image(page.rect, stream=buffer.getvalue())
+    page = doc.new_page()
+    chart = Image.new("RGB", (900, 500), "white")
+    draw = ImageDraw.Draw(chart)
+    for bar in range(8):
+        draw.rectangle((40 + bar * 105, 460 - bar * 50, 120 + bar * 105, 460), fill=(20 + bar * 25, 90, 200))
+    buffer = io.BytesIO()
+    chart.save(buffer, "PNG")
+    page.insert_image(pymupdf.Rect(60, 60, 535, 324), stream=buffer.getvalue())
+    save(doc, "scans.pdf")
+
+
+def outlines():
+    """Text drawn as one filled path per letter, the way some print drivers do."""
+    rng = np.random.default_rng(3)
+    letters = []
+    for _ in range(26):
+        points = rng.integers(-30, 31, (9, 2)) * 0.16
+        moves = "".join(f"{x:.6f} {y:.6f} l\n" for x, y in points)
+        letters.append(f"0.000000 0.000000 m\n{moves}h\nf\n")
+    content = []
+    for row in range(70):
+        for column in range(60):
+            place = f"{50 + column * 8.13:.6f} {60 + row * 10.27:.6f}"
+            letter = letters[rng.integers(26)]
+            content.append(f"q\n1.000000 0.000000 0.000000 1.000000 {place} cm\n0.1 0.1 0.3 rg\n{letter}Q\n")
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 40), "Judul")
+    doc.update_stream(page.get_contents()[0], page.read_contents() + "".join(content).encode())
+    save(doc, "outlines.pdf")
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    linked("links_a", (0, 0, 0))
+    linked("links_b", (0.1, 0.3, 0.7))
+    form("form_a", "Budi")
+    form("form_b", "Siti")
+    mixed_pages()
+    layers()
+    attachment("attach_a")
+    attachment("attach_b")
+    many_bookmarks()
+    numbered_target()
+    tagged_bookmark()
+    scans()
+    outlines()
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 100), "rahasia")
+    save(doc, "locked.pdf", encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="fixture", owner_pw="fixture-owner")
+    (OUT / "broken.pdf").write_bytes((OUT / "links_a.pdf").read_bytes()[:-400])
+    (OUT / "not_a_pdf.pdf").write_bytes(b"bukan pdf")
+
+
+main()

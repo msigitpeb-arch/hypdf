@@ -1,0 +1,41 @@
+use std::path::PathBuf;
+use std::{fmt, io};
+
+pub type Result<T> = std::result::Result<T, EngineError>;
+
+#[derive(Debug)]
+pub enum EngineError {
+    Pdf(mupdf::Error),
+    Pdfium(String),
+    Io(io::Error),
+    Codec(String),
+    PasswordRequired(PathBuf),
+    Invalid(String),
+}
+
+impl fmt::Display for EngineError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Pdf(e) => write!(f, "PDF error: {e}"),
+            Self::Pdfium(e) => write!(f, "PDFium error: {e}"),
+            Self::Io(e) => write!(f, "file error: {e}"),
+            Self::Codec(e) => write!(f, "image codec error: {e}"),
+            Self::PasswordRequired(p) => write!(f, "password required: {}", p.display()),
+            Self::Invalid(e) => f.write_str(e),
+        }
+    }
+}
+
+impl std::error::Error for EngineError {}
+
+impl From<mupdf::Error> for EngineError {
+    fn from(e: mupdf::Error) -> Self {
+        Self::Pdf(e)
+    }
+}
+
+impl From<io::Error> for EngineError {
+    fn from(e: io::Error) -> Self {
+        Self::Io(e)
+    }
+}

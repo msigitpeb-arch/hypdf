@@ -1,0 +1,70 @@
+mod jpx;
+mod ladder;
+mod lossless;
+mod masks;
+mod png_filter;
+mod scans;
+mod score;
+mod shapes;
+mod target;
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use mupdf::pdf::PdfDocument;
+
+use crate::document::{open, with_large_stack};
+use crate::{EngineError, Result};
+
+pub use target::{ImageQuality, Outcome};
+
+/// What the size limit applies to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Container {
+    Pdf,
+    Zip,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct SizeLimit {
+    pub bytes: usize,
+    pub container: Container,
+}
+
+#[derive(Debug)]
+pub struct Compressed {
+    pub pdf: Vec<u8>,
+    pub outcome: Outcome,
+    /// Worst first.
+    pub images: Vec<ImageQuality>,
+    /// Zero-based pages whose outlines were shared or photo masks reduced.
+    pub redrawn_pages: BTreeSet<usize>,
+}
+
+impl Compressed {
+    /// Zero-based pages that may differ slightly from the source.
+    pub fn changed_pages(&self) -> BTreeSet<usize> {
+        let scans = self.images.iter().flat_map(|i| i.pages.iter().copied());
+        scans.chain(self.redrawn_pages.iter().copied()).collect()
+    }
+}
+
+/// Every decoded stream stays byte-identical; only its packing changes.
+pub fn lossless(path: &Path) -> Result<Vec<u8>> {
+    let packed = with_large_stack(|| lossless::repack(open(path)?))?;
+    let source = std::fs::read(path)?;
+    Ok(if packed.len() < source.len() { packed } else { source })
+}
+
+/// Goes only as far as the limit requires: repack without loss, then drop unused font data
+/// and share repeated outlines, and only then re-encode scans and photos.
+pub fn to_limit(pdf: &[u8], limit: SizeLimit) -> Result<Compressed> {
+    with_large_stack(|| {
+        let doc = PdfDocument::from_bytes(pdf)?;
+        if doc.needs_password()? || doc.page_count()? == 0 {
+            return Err(EngineError::Invalid("the PDF is locked or has no pages".into()));
+        }
+        let packed = lossless::repack(doc)?;
+        target::fit(packed, limit)
+    })
+}
