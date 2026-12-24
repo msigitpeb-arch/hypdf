@@ -11,6 +11,7 @@ pub enum EngineError {
     Codec(String),
     PasswordRequired(PathBuf),
     Invalid(String),
+    Cancelled,
 }
 
 impl fmt::Display for EngineError {
@@ -22,6 +23,7 @@ impl fmt::Display for EngineError {
             Self::Codec(e) => write!(f, "image codec error: {e}"),
             Self::PasswordRequired(p) => write!(f, "password required: {}", p.display()),
             Self::Invalid(e) => f.write_str(e),
+            Self::Cancelled => f.write_str("cancelled"),
         }
     }
 }

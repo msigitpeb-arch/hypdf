@@ -1,7 +1,7 @@
 use mupdf::pdf::{PdfDocument, PdfObject};
 
 use super::Part;
-use crate::object::get;
+use crate::object::{get, int};
 use crate::Result;
 
 /// Builds one top-level bookmark per source file, with the file's own bookmarks below it.
@@ -44,7 +44,10 @@ impl OutlineBuilder {
         Ok(())
     }
 
-    pub fn write(self, target: &mut PdfDocument, catalog: &mut PdfObject) -> Result<()> {
+    pub fn write(mut self, target: &mut PdfDocument, catalog: &mut PdfObject) -> Result<()> {
+        if self.entries.len() == 1 {
+            return write_single(self.entries.remove(0).item, catalog);
+        }
         let dict = target.new_dict()?;
         let mut root = target.add_object(&dict)?;
         root.dict_put("Type", PdfObject::new_name("Outlines")?)?;
@@ -70,9 +73,22 @@ impl OutlineBuilder {
     }
 }
 
+/// The bookmarks of a single file stay as they are, without a level for the file.
+fn write_single(mut root: PdfObject, catalog: &mut PdfObject) -> Result<()> {
+    if get(&root, "First")?.is_none() {
+        return Ok(());
+    }
+    let count = int(&root, "Count")?.unwrap_or(1).abs();
+    root.dict_put("Count", PdfObject::new_int(count)?)?;
+    root.dict_put("Type", PdfObject::new_name("Outlines")?)?;
+    root.dict_delete("Title")?;
+    catalog.dict_put("Outlines", root)?;
+    Ok(())
+}
+
 /// A negative count marks an outline item as closed.
 fn collapse(item: &mut PdfObject) -> Result<()> {
-    let count = crate::object::int(item, "Count")?.unwrap_or(1).abs().max(1);
+    let count = int(item, "Count")?.unwrap_or(1).abs().max(1);
     item.dict_put("Count", PdfObject::new_int(-count)?)?;
     Ok(())
 }

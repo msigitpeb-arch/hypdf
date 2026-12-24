@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use pdfium_render::prelude::*;
 
-use super::{Difference, PagePair};
+use super::pairs::PagePair;
+use super::Difference;
 use crate::{EngineError, Result};
 
 /// PDF points to pixels: 90 dpi.
@@ -14,21 +15,22 @@ impl From<PdfiumError> for EngineError {
     }
 }
 
+/// Rotated and cropped pages are left to the main renderer.
 pub fn compare(
     library: &Path,
     sources: &[PathBuf],
     result: &[u8],
     pairs: &[PagePair],
-) -> Result<Vec<Difference>> {
+) -> Result<Vec<Option<Difference>>> {
     let pdfium = Pdfium::new(Pdfium::bind_to_library(library)?);
     let merged = pdfium.load_pdf_from_byte_slice(result, None)?;
-    let mut differences = Vec::with_capacity(pairs.len());
+    let mut differences = vec![None; pairs.len()];
     for (file, path) in sources.iter().enumerate() {
         let source = pdfium.load_pdf_from_file(path, None)?;
-        for pair in pairs.iter().filter(|p| p.file == file) {
+        for pair in pairs.iter().filter(|p| p.file == file && p.edit.is_none()) {
             let before = render(&source, pair.page)?;
             let after = render(&merged, pair.result)?;
-            differences.push(Difference::between(&before, &after));
+            differences[pair.result] = Some(Difference::between(&before, &after));
         }
     }
     Ok(differences)

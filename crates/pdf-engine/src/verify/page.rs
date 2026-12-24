@@ -6,7 +6,8 @@ use mupdf::pdf::{PdfDocument, PdfObject, PdfPage};
 use mupdf::text_page::TextPageFlags;
 use mupdf::{Colorspace, Context, Matrix};
 
-use super::{Check, Difference, PagePair};
+use super::pairs::{PagePair, Places};
+use super::{Check, Difference};
 use crate::object::{get, items};
 use crate::Result;
 
@@ -22,21 +23,33 @@ pub struct Outcome {
 
 pub struct Checker<'a> {
     merged: &'a PdfDocument,
+    places: &'a Places,
     fonts_repacked: bool,
 }
 
 impl<'a> Checker<'a> {
-    pub fn new(merged: &'a PdfDocument, fonts_repacked: bool) -> Self {
+    pub fn new(merged: &'a PdfDocument, places: &'a Places, fonts_repacked: bool) -> Self {
         // Both sides are drawn without colour management so that a document-wide output
         // profile, which a merged file cannot keep per source, does not hide real changes.
         Context::get().disable_icc();
-        Self { merged, fonts_repacked }
+        Self { merged, places, fonts_repacked }
     }
 
     pub fn compare(&self, source: &PdfDocument, pair: PagePair) -> Result<Outcome> {
+        if pair.edit.is_none() {
+            return self.compare_shown(source, pair);
+        }
+        let mut page = source.find_page(pair.page as i32)?;
+        let unedited = page.copy_dict()?;
+        pair.edit.apply(&mut page)?;
+        let outcome = self.compare_shown(source, pair);
+        page.write_object(&unedited)?;
+        outcome
+    }
+
+    fn compare_shown(&self, source: &PdfDocument, pair: PagePair) -> Result<Outcome> {
         let before = source.load_pdf_page(pair.page as i32)?;
         let after = self.merged.load_pdf_page(pair.result as i32)?;
-        let offset = pair.result - pair.page;
         let mut failed = Vec::new();
         let mut expect = |check, same: bool| {
             if !same {
@@ -45,7 +58,11 @@ impl<'a> Checker<'a> {
         };
         expect(Check::PageSize, geometry(&before)? == geometry(&after)?);
         expect(Check::Text, text(&before)? == text(&after)?);
-        expect(Check::Links, links(&before, offset)? == links(&after, 0)?);
+        expect(
+            Check::Links,
+            self.links(&before, |page| self.places.of(pair.file, page))?
+                == self.links(&after, Some)?,
+        );
         expect(Check::Fonts, self.fonts(&before)? == self.fonts(&after)?);
         expect(Check::Annotations, annotations(&before)? == annotations(&after)?);
         let difference = Difference::between(&render(&before)?, &render(&after)?);
@@ -93,20 +110,6 @@ fn geometry(page: &PdfPage) -> Result<(Vec<Vec<u32>>, i32)> {
     Ok((boxes, rotation))
 }
 
-fn links(page: &PdfPage, offset: usize) -> Result<Vec<String>> {
-    let mut links: Vec<String> = page
-        .links()?
-        .map(|link| match link.dest {
-            Some(d) => {
-                format!("{:?} {} {:?}", link.bounds, d.loc.page_number as usize + offset, d.kind)
-            }
-            None => format!("{:?} {}", link.bounds, link.uri),
-        })
-        .collect();
-    links.sort();
-    Ok(links)
-}
-
 fn annotations(page: &PdfPage) -> Result<Vec<Vec<u8>>> {
     let Some(list) = get(&page.object(), "Annots")? else {
         return Ok(Vec::new());
@@ -119,6 +122,22 @@ fn annotations(page: &PdfPage) -> Result<Vec<Vec<u8>>> {
 }
 
 impl Checker<'_> {
+    /// Links to pages that are not in the result are left out. Positions on edited pages
+    /// move with the edit, so then only the page counts.
+    fn links(&self, page: &PdfPage, place: impl Fn(usize) -> Option<usize>) -> Result<Vec<String>> {
+        let describe = |link: mupdf::Link| match link.dest {
+            Some(dest) => {
+                let target = place(dest.loc.page_number as usize)?;
+                let position = (!self.places.any_edit).then_some(dest.kind);
+                Some(format!("{:?} {target} {position:?}", link.bounds))
+            }
+            None => Some(format!("{:?} {}", link.bounds, link.uri)),
+        };
+        let mut links: Vec<String> = page.links()?.filter_map(describe).collect();
+        links.sort();
+        Ok(links)
+    }
+
     /// Font names plus a fingerprint of the embedded font program.
     fn fonts(&self, page: &PdfPage) -> Result<BTreeSet<(Vec<u8>, u64)>> {
         let mut found = BTreeSet::new();

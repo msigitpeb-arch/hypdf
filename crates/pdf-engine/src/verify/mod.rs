@@ -1,18 +1,22 @@
 mod bookmarks;
 mod page;
+mod pairs;
 mod pdfium;
 mod pixels;
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use mupdf::pdf::PdfDocument;
 
+use crate::arrange::PagePick;
 use crate::document::open;
+use crate::monitor::{Monitor, Step};
 use crate::{EngineError, Result};
 
+use pairs::{match_pages, PagePair, Places};
 pub use pixels::Difference;
 
 const MAX_WORKERS: usize = 8;
@@ -48,6 +52,8 @@ pub struct VerifyOptions {
     pub changed_pages: BTreeSet<usize>,
     /// Unused glyphs were removed: compare font names only, not the embedded data.
     pub fonts_repacked: bool,
+    /// How the result was put together, when it is not simply all pages of all sources.
+    pub picks: Option<Vec<PagePick>>,
     /// PDFium library for the second renderer; skipped when absent.
     pub pdfium: Option<PathBuf>,
 }
@@ -68,17 +74,15 @@ impl VerifyReport {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-struct PagePair {
-    file: usize,
-    page: usize,
-    result: usize,
-}
-
 /// Compares every page of `result` with the source page it came from.
-pub fn verify(sources: &[PathBuf], result: &[u8], options: &VerifyOptions) -> Result<VerifyReport> {
+pub fn verify(
+    sources: &[PathBuf],
+    result: &[u8],
+    options: &VerifyOptions,
+    monitor: &Monitor,
+) -> Result<VerifyReport> {
     let mut report = VerifyReport::default();
-    let pairs = match_pages(sources, result, &mut report)?;
+    let pairs = match_pages(sources, result, options.picks.as_deref(), &mut report)?;
     report.pages = pairs.len();
     if report.issues.iter().any(|i| i.check == Check::PageCount) {
         return Ok(report);
@@ -88,7 +92,8 @@ pub fn verify(sources: &[PathBuf], result: &[u8], options: &VerifyOptions) -> Re
             Some(library) => pdfium::compare(library, sources, result, &pairs).map(Some),
             None => Ok(None),
         });
-        (check_pages(sources, result, &pairs, options.fonts_repacked), second.join())
+        let job = Job { sources, result, pairs: &pairs, options, monitor };
+        (job.check_pages(), second.join())
     });
     let second = second.map_err(|_| EngineError::Pdfium("renderer crashed".into()))??;
     report.pdfium_checked = second.is_some();
@@ -98,7 +103,7 @@ pub fn verify(sources: &[PathBuf], result: &[u8], options: &VerifyOptions) -> Re
         report.issues.extend(outcome.failed.iter().map(|c| Issue { page: Some(index), check: *c }));
         let mut worst = outcome.difference;
         note_appearance(&mut report, index, Renderer::MuPdf, worst, allowed);
-        if let Some(other) = second.as_ref().map(|s| s[index]) {
+        if let Some(other) = second.as_ref().and_then(|s| s[index]) {
             note_appearance(&mut report, index, Renderer::Pdfium, other, allowed);
             worst = worst.max(other);
         }
@@ -124,77 +129,56 @@ fn note_appearance(
     }
 }
 
-fn match_pages(
-    sources: &[PathBuf],
-    result: &[u8],
-    report: &mut VerifyReport,
-) -> Result<Vec<PagePair>> {
-    let merged = PdfDocument::from_bytes(result)?;
-    let mut pairs = Vec::new();
-    let mut starts = Vec::with_capacity(sources.len());
-    for (file, path) in sources.iter().enumerate() {
-        starts.push(pairs.len());
-        let count = usize::try_from(open(path)?.page_count()?).unwrap_or(0);
-        for page in 0..count {
-            pairs.push(PagePair { file, page, result: pairs.len() });
-        }
-    }
-    if usize::try_from(merged.page_count()?).unwrap_or(0) != pairs.len() {
-        report.issues.push(Issue { page: None, check: Check::PageCount });
-    } else if !bookmarks::preserved(sources, &starts, &merged)? {
-        report.issues.push(Issue { page: None, check: Check::Bookmarks });
-    }
-    Ok(pairs)
+struct Job<'a> {
+    sources: &'a [PathBuf],
+    result: &'a [u8],
+    pairs: &'a [PagePair],
+    options: &'a VerifyOptions,
+    monitor: &'a Monitor,
 }
 
-fn check_pages(
-    sources: &[PathBuf],
-    result: &[u8],
-    pairs: &[PagePair],
-    fonts_repacked: bool,
-) -> Result<Vec<page::Outcome>> {
-    let next = AtomicUsize::new(0);
-    let done = Mutex::new(Vec::with_capacity(pairs.len()));
-    let workers = std::thread::available_parallelism()?.get().min(MAX_WORKERS).min(pairs.len());
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers)
-            .map(|_| {
-                scope.spawn(|| {
-                    let merged = PdfDocument::from_bytes(result)?;
-                    let checker = page::Checker::new(&merged, fonts_repacked);
-                    run_worker(sources, checker, pairs, &next, &done)
-                })
-            })
-            .collect();
-        for handle in handles {
-            handle.join().map_err(|_| EngineError::Invalid("verify worker crashed".into()))??;
-        }
-        Ok::<_, EngineError>(())
-    })?;
-    let mut outcomes = done.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
-    outcomes.sort_by_key(|(index, _)| *index);
-    Ok(outcomes.into_iter().map(|(_, outcome)| outcome).collect())
-}
+type Outcomes = Mutex<Vec<(usize, page::Outcome)>>;
 
-fn run_worker(
-    sources: &[PathBuf],
-    checker: page::Checker<'_>,
-    pairs: &[PagePair],
-    next: &AtomicUsize,
-    done: &Mutex<Vec<(usize, page::Outcome)>>,
-) -> Result<()> {
-    let mut current: Option<(usize, PdfDocument)> = None;
-    loop {
-        let index = next.fetch_add(1, Ordering::Relaxed);
-        let Some(pair) = pairs.get(index) else {
-            return Ok(());
-        };
-        let source = match current.take() {
-            Some((file, doc)) if file == pair.file => doc,
-            _ => open(Path::new(&sources[pair.file]))?,
-        };
-        let outcome = checker.compare(&source, *pair)?;
-        current = Some((pair.file, source));
-        done.lock().unwrap_or_else(|p| p.into_inner()).push((index, outcome));
+impl Job<'_> {
+    fn check_pages(&self) -> Result<Vec<page::Outcome>> {
+        let next = AtomicUsize::new(0);
+        let done = Mutex::new(Vec::with_capacity(self.pairs.len()));
+        let places = Places::new(self.pairs);
+        let cores = std::thread::available_parallelism()?.get();
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = (0..cores.min(MAX_WORKERS).min(self.pairs.len()))
+                .map(|_| scope.spawn(|| self.run_worker(&places, &next, &done)))
+                .collect();
+            for handle in handles {
+                handle
+                    .join()
+                    .map_err(|_| EngineError::Invalid("verify worker crashed".into()))??;
+            }
+            Ok::<_, EngineError>(())
+        })?;
+        let mut outcomes = done.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
+        outcomes.sort_by_key(|(index, _)| *index);
+        Ok(outcomes.into_iter().map(|(_, outcome)| outcome).collect())
+    }
+
+    fn run_worker(&self, places: &Places, next: &AtomicUsize, done: &Outcomes) -> Result<()> {
+        let merged = PdfDocument::from_bytes(self.result)?;
+        let checker = page::Checker::new(&merged, places, self.options.fonts_repacked);
+        let mut current: Option<(usize, PdfDocument)> = None;
+        loop {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            let Some(pair) = self.pairs.get(index) else {
+                return Ok(());
+            };
+            let source = match current.take() {
+                Some((file, doc)) if file == pair.file => doc,
+                _ => open(&self.sources[pair.file])?,
+            };
+            let outcome = checker.compare(&source, *pair)?;
+            current = Some((pair.file, source));
+            let mut done = done.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            done.push((index, outcome));
+            self.monitor.report(Step::Check, done.len(), self.pairs.len())?;
+        }
     }
 }
