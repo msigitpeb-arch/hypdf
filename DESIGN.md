@@ -281,6 +281,7 @@ Replaces the options after a run. Shows:
 3. What changed: "No visible changes" or "87 pages have re-encoded scans or photos".
 4. For re-encoded pages, the worst areas, original beside result, lowest quality first.
 5. Losses from the merge report, such as signatures that are no longer valid.
+   Files with the same loss share one line that opens to their names; for signatures it starts open.
 6. Open file, Show in folder, Start over.
 
 If the limit cannot be met, the title says so with the size reached. If a check fails, no file
