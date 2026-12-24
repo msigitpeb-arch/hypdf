@@ -58,7 +58,9 @@ press_update_linux() {
   window="$(timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' | head -1)"
   sleep 10; import -window root "screens/$1-card.png"
   eval "$(xdotool getwindowgeometry --shell "$window")"
-  xdotool mousemove "$((X + WIDTH - 150))" "$((Y + HEIGHT - 64))" click 1
+  # Counted from the window, because the title bar shifts its place on the screen.
+  xdotool mousemove --window "$window" "$((WIDTH - 150))" "$((HEIGHT - 64))" click 1
+  sleep 1; import -window root "screens/$1-pressed.png"
 }
 
 press_update_macos() {
