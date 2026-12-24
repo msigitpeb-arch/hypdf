@@ -30,6 +30,24 @@ html {
   scroll-padding: 80px 0 104px;
 }
 
+/* macOS leaves a piece of its own scrollbar behind when the window opens, so the app draws one there. */
+@supports (font: -apple-system-body) {
+  html {
+    scrollbar-color: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--control) padding-box;
+    border: 3px solid transparent;
+    border-radius: 7px;
+  }
+}
+
 body {
   margin: 0;
   background: var(--page);
@@ -199,6 +217,8 @@ input[type='radio'] {
 
 .stack {
   display: grid;
+  /* Keeps long file names from widening the column. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
