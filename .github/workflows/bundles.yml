@@ -1,0 +1,67 @@
+name: macOS and Linux bundles
+
+# scripts/release.sh takes the bundles of the released commit from here and signs them.
+on:
+  push:
+    branches: [main, feat/installers]
+    paths-ignore: ['**.md', docs/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bundles-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Ubuntu, so that the bundles also run on newer systems.
+          - { name: linux-x64, os: ubuntu-22.04 }
+          - { name: mac-arm64, os: macos-15 }
+          - { name: mac-x64, os: macos-15-intel }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ matrix.name }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: ${{ matrix.name }}-${{ hashFiles('Cargo.lock') }}-
+      - name: Install system packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev patchelf \
+            libclang-dev libfuse2 xvfb openbox xdotool imagemagick
+      - run: rustup toolchain install stable --profile minimal
+      - run: bash scripts/pdfium.sh
+      - run: npm ci
+        working-directory: app
+      - run: npm run check && npm test
+        working-directory: app
+      - run: bash scripts/cargo.sh test --release --workspace
+      - name: Build the bundles
+        run: |
+          rm -rf target/dist/bundle
+          bash scripts/app.sh build -- --profile dist
+      - name: Open a PDF in the bundled app
+        run: bash .github/smoke-${{ runner.os }}.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'screens-${{ matrix.name }}', path: screens, if-no-files-found: ignore }
+      - name: Collect the bundles
+        run: bash scripts/collect-bundles.sh ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'bundles-${{ matrix.name }}', path: target/bundles, if-no-files-found: error }

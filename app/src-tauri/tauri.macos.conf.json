@@ -1,6 +1,6 @@
 {
   "bundle": {
-    "targets": ["dmg"],
+    "targets": ["app", "dmg"],
     "resources": { "../../.tools/libpdfium.dylib": "libpdfium.dylib", "../../licenses/*": "licenses/" },
     "macOS": {
       "minimumSystemVersion": "13.0",
