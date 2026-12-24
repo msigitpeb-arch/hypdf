@@ -62,6 +62,7 @@ pub struct VerifyOptions {
 pub struct VerifyReport {
     pub pages: usize,
     pub identical_pages: usize,
+    /// Whether every page was also compared with PDFium.
     pub pdfium_checked: bool,
     pub issues: Vec<Issue>,
     /// Largest visual differences first.
@@ -89,14 +90,15 @@ pub fn verify(
     }
     let (checked, second) = std::thread::scope(|scope| {
         let second = scope.spawn(|| match &options.pdfium {
-            Some(library) => pdfium::compare(library, sources, result, &pairs).map(Some),
+            Some(library) => pdfium::compare(library, sources, result, &pairs, monitor).map(Some),
             None => Ok(None),
         });
         let job = Job { sources, result, pairs: &pairs, options, monitor };
         (job.check_pages(), second.join())
     });
+    monitor.check()?;
     let second = second.map_err(|_| EngineError::Pdfium("renderer crashed".into()))??;
-    report.pdfium_checked = second.is_some();
+    report.pdfium_checked = second.as_ref().is_some_and(|all| all.iter().all(Option::is_some));
     let checked = checked?;
     for (index, outcome) in checked.iter().enumerate() {
         let allowed = options.changed_pages.contains(&index);

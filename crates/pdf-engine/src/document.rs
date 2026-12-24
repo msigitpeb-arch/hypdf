@@ -9,13 +9,24 @@ use crate::{EngineError, Result};
 const WORKER_STACK: usize = 256 * 1024 * 1024;
 
 pub fn open(path: &Path) -> Result<PdfDocument> {
-    let bytes = std::fs::read(path)?;
-    let doc = PdfDocument::from_bytes(&bytes)?;
+    let doc = parse(&std::fs::read(path)?)?;
     if doc.needs_password()? {
         return Err(EngineError::PasswordRequired(path.to_path_buf()));
     }
     if doc.page_count()? == 0 {
         return Err(EngineError::Invalid(format!("no pages in {}", path.display())));
+    }
+    Ok(doc)
+}
+
+/// Reads every object once. MuPDF repairs a damaged file when it meets the damage and drops
+/// all edits made until then, so that must happen before the first edit.
+pub fn parse(bytes: &[u8]) -> Result<PdfDocument> {
+    let doc = PdfDocument::from_bytes(bytes)?;
+    for number in 1..i32::try_from(doc.xref_len()?).unwrap_or(i32::MAX) {
+        if doc.new_indirect(number, 0)?.resolve().is_err() {
+            break;
+        }
     }
     Ok(doc)
 }

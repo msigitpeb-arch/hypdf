@@ -1,14 +1,14 @@
 mod edit;
 mod prune;
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 
 use mupdf::pdf::{PdfDocument, PdfObject};
 
 use crate::document::{open, to_bytes, to_bytes_merging_duplicates, with_large_stack};
 use crate::merge::{self, Warning};
-use crate::object::{get, items, name_is};
+use crate::object::{get, items};
 use crate::{EngineError, Result};
 
 pub use edit::{Margins, PageEdit};
@@ -177,17 +177,39 @@ fn copy(doc: &mut PdfDocument, page: &PdfObject) -> Result<PdfObject> {
     let Some(list) = get(page, "Annots")? else {
         return Ok(copied);
     };
+    let mut copies = HashMap::new();
     let mut annotations = doc.new_array()?;
     for annotation in items(&list)? {
-        if !annotation.is_dict()? || name_is(&annotation, "Subtype", "Popup")? {
+        if !annotation.is_dict()? {
             continue;
         }
         let mut own = doc.add_object(&annotation.copy_dict()?)?;
         own.dict_put("P", copied.try_clone()?)?;
-        own.dict_delete("Popup")?;
         own.dict_delete("StructParent")?;
+        if annotation.is_indirect()? {
+            copies.insert(annotation.as_indirect()?, own.try_clone()?);
+        }
         annotations.array_push(own)?;
+    }
+    for mut own in items(&annotations)? {
+        refer_to_copies(&mut own, &copies)?;
     }
     copied.dict_put("Annots", annotations)?;
     Ok(copied)
+}
+
+/// A comment, its popup window and its replies refer to each other.
+fn refer_to_copies(annotation: &mut PdfObject, copies: &HashMap<i32, PdfObject>) -> Result<()> {
+    for key in ["Popup", "Parent", "IRT"] {
+        let Some(other) = annotation.get_dict(key)? else {
+            continue;
+        };
+        if !other.is_indirect()? {
+            continue;
+        }
+        if let Some(copy) = copies.get(&other.as_indirect()?) {
+            annotation.dict_put(key, copy.try_clone()?)?;
+        }
+    }
+    Ok(())
 }

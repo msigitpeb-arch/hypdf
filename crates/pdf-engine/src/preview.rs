@@ -14,6 +14,8 @@ const COMPARE_SCALE: f32 = 150.0 / 72.0;
 /// Size of a compared area in pixels, and the step between candidates.
 const AREA: (u32, u32) = (440, 220);
 const AREA_STEP: usize = 55;
+/// Only every third pixel in both directions is compared to find the area.
+const SAMPLING: usize = 3;
 
 pub struct Summary {
     /// Displayed width and height of each page in points.
@@ -88,9 +90,13 @@ impl Preview {
 
 fn most_different(before: &RgbImage, after: &RgbImage, size: (u32, u32)) -> (u32, u32) {
     let error = |x: u32, y: u32| -> u64 {
-        let pixels = before.view(x, y, size.0, size.1);
-        let pairs = pixels.pixels().map(|(dx, dy, pixel)| (pixel, after.get_pixel(x + dx, y + dy)));
-        pairs.map(|(a, b)| u64::from(a.0[1].abs_diff(b.0[1])).pow(2)).sum()
+        let green = |image: &RgbImage, x, y| image.get_pixel(x, y).0[1];
+        let places = (y..y + size.1)
+            .step_by(SAMPLING)
+            .flat_map(|y| (x..x + size.0).step_by(SAMPLING).map(move |x| (x, y)));
+        places
+            .map(|(x, y)| u64::from(green(before, x, y).abs_diff(green(after, x, y))).pow(2))
+            .sum()
     };
     let columns = (0..=before.width() - size.0).step_by(AREA_STEP);
     let places = columns

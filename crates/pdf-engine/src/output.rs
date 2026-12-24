@@ -8,7 +8,9 @@ pub fn save(path: &Path, bytes: &[u8], sources: &[PathBuf]) -> Result<()> {
     if let Ok(target) = path.canonicalize() {
         for source in sources {
             if source.canonicalize()? == target {
-                let message = format!("output would overwrite a source file: {}", path.display());
+                let name = target.file_name().unwrap_or_default().to_string_lossy();
+                let message =
+                    format!("choose another name: this would replace the original {name}");
                 return Err(EngineError::Invalid(message));
             }
         }

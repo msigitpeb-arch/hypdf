@@ -117,3 +117,27 @@ fn impossible_requests_are_refused() {
     assert!(arrange(&sources, &[pick(1, 0)]).is_err());
     assert!(arrange(&sources, &[]).is_err());
 }
+
+#[test]
+fn copied_pages_keep_their_annotations() {
+    arrange_verified(&["form_a"], vec![pick(0, 0), pick(0, 0)]);
+}
+
+/// MuPDF repairs such a file halfway and forgets edits made before that.
+#[test]
+fn damaged_files_keep_their_new_order() {
+    let mut bytes = std::fs::read(&fixtures(&["links_a"])[0]).unwrap();
+    let table = bytes.windows(6).position(|w| w == b"\nxref\n").unwrap();
+    let last_entry = bytes.windows(7).rposition(|w| w == b"trailer").unwrap() - 20;
+    assert!(table < last_entry);
+    bytes[last_entry..last_entry + 10].copy_from_slice(b"0000000003");
+    let path = std::env::temp_dir().join(format!("pdf-tools-damaged-{}.pdf", std::process::id()));
+    std::fs::write(&path, bytes).unwrap();
+    let sources = [path];
+    let picks: Vec<_> = [3, 2, 1, 0, 0].map(|page| pick(0, page)).to_vec();
+    let (result, _) = arrange(&sources, &picks).unwrap();
+    let options = VerifyOptions { picks: Some(picks), ..Default::default() };
+    let check = verify(&sources, &result, &options, &Monitor::silent()).unwrap();
+    std::fs::remove_file(&sources[0]).unwrap();
+    assert!(check.passed(), "{:?}", check.issues);
+}
