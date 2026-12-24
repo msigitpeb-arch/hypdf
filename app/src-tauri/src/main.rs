@@ -9,6 +9,7 @@ mod outcome;
 mod pages;
 mod picks;
 mod produce;
+mod updates;
 
 use mimalloc::MiMalloc;
 
@@ -20,10 +21,12 @@ fn main() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(files::Files::default())
         .manage(images::Pictures::default())
         .manage(jobs::Jobs::default())
         .manage(pages::Pages::start())
+        .manage(updates::Updates::default())
         .register_asynchronous_uri_scheme_protocol(pages::SCHEME, pages::serve)
         .invoke_handler(tauri::generate_handler![
             files::open_files,
@@ -37,6 +40,8 @@ fn main() {
             produce::produce,
             jobs::cancel,
             jobs::show_result,
+            updates::find_update,
+            updates::install_update,
         ])
         .run(tauri::generate_context!());
     if let Err(error) = result {

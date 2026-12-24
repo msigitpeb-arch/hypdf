@@ -4,6 +4,8 @@ Offline desktop PDF tools: edit, sign, JPG to PDF, merge, split, extract, delete
 organize, compress and crop. A multi tool arranges pages of several files, and a workflow
 runs several steps in one go.
 
+PDFs never leave the computer. The app only contacts GitHub, to look for a new version.
+
 The engine never edits a source file and never saves a result that fails verification.
 
 ## Crates
@@ -38,6 +40,18 @@ installer needs no administrator rights. It downloads WebView2 if the PC does no
 Windows 11 and current Windows 10 do.
 
     cd app && npm run check && npm test
+
+## Releasing a version
+
+1. Raise `version` in `app/src-tauri/tauri.conf.json`, merge into main and push.
+2. `bash scripts/release.sh` (`--dry-run` builds without publishing).
+
+It signs the installer and publishes it with `latest.json` on GitHub. Installed apps check that
+file when they open and when the internet comes back, and update themselves. This needs the
+repository to be public.
+
+The signing key is `~/.tauri/hyper-pdf.key` (or the path in `HYPER_PDF_KEY`). It is not in the
+repository. **Keep a copy: without it, installed apps accept no further updates.**
 
 ## Command line
 

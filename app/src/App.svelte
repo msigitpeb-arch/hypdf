@@ -1,5 +1,5 @@
 <script lang="ts">
-  import icon from './assets/icon.png';
+  import AppHeader from './components/AppHeader.svelte';
   import Home from './components/Home.svelte';
   import { route } from './lib/route.svelte';
   import Compress from './tools/Compress.svelte';
@@ -18,10 +18,7 @@
 <!-- The web view's own menu offers actions like Reload that would lose the current work. -->
 <svelte:window oncontextmenu={(event) => event.preventDefault()} />
 
-<header>
-  <img src={icon} alt="" width="32" height="32" />
-  <b>Hyper PDF</b>
-</header>
+<AppHeader />
 <main>
   {#if route.tool === 'merge'}
     <Merge />
@@ -51,24 +48,6 @@
 </main>
 
 <style>
-  header {
-    height: 64px;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    padding: 0 24px;
-    background: var(--page);
-    border-bottom: 1px solid var(--line);
-  }
-
-  b {
-    color: var(--strong);
-    font-size: 18px;
-  }
-
   main {
     max-width: 1328px;
     margin: auto;
