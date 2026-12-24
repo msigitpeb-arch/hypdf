@@ -2,6 +2,7 @@
 
 mod editing;
 mod files;
+mod images;
 mod jobs;
 mod outcome;
 mod pages;
@@ -18,6 +19,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(files::Files::default())
+        .manage(images::Pictures::default())
         .manage(jobs::Jobs::default())
         .manage(pages::Pages::start())
         .register_asynchronous_uri_scheme_protocol(pages::SCHEME, pages::serve)
@@ -27,6 +29,8 @@ fn main() {
             editing::select_text,
             editing::preview_edits,
             editing::edit,
+            images::add_picture,
+            images::images_to_pdf,
             jobs::arrange,
             jobs::split,
             jobs::compress,

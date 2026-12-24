@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-use pdf_engine::edit::{self, Anchor, Area, Change, Corners, Mark, Point, Replacement, Shape};
+use pdf_engine::edit::{
+    self, Anchor, Area, Change, Corners, Mark, Point, Replacement, Shape, Stamp,
+};
 use pdf_engine::merge::Warning;
 use pdf_engine::output;
 use pdf_engine::preview::Preview;
@@ -10,6 +12,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Manager};
 
 use crate::files::Files;
+use crate::images::Pictures;
 use crate::jobs::{self, file_name, message};
 use crate::outcome::{Report, SavedFile};
 
@@ -38,6 +41,7 @@ enum Kind {
     Rectangle { area: Bounds, width: f32, colour: [f32; 3] },
     Pen { strokes: Vec<Vec<Point>>, width: f32, colour: [f32; 3] },
     Note { area: Bounds, text: String, size: f32, colour: [f32; 3] },
+    Picture { area: Bounds, picture: usize },
 }
 
 #[derive(Deserialize)]
@@ -62,16 +66,20 @@ impl From<Bounds> for Area {
     }
 }
 
-impl From<Kind> for Change {
-    fn from(kind: Kind) -> Self {
-        let (shape, colour) = match kind {
+impl Kind {
+    fn into_change(self, pictures: &Pictures) -> Result<Change, String> {
+        let (shape, colour) = match self {
             Kind::Text { line, text, anchor } => {
                 let anchor = match anchor {
                     Side::Left => Anchor::Left,
                     Side::Centre => Anchor::Centre,
                     Side::Right => Anchor::Right,
                 };
-                return Self::Text(Replacement { line, text, anchor });
+                return Ok(Change::Text(Replacement { line, text, anchor }));
+            }
+            Kind::Picture { area, picture } => {
+                let image = pictures.get(picture).ok_or("The signature is gone.")?;
+                return Ok(Change::Stamp(Stamp { area: area.into(), image }));
             }
             Kind::Highlight { areas, colour } => (Shape::Highlight(areas), colour),
             Kind::Underline { areas, colour } => (Shape::Underline(areas), colour),
@@ -84,12 +92,16 @@ impl From<Kind> for Change {
                 (Shape::Text { area: area.into(), text, size }, colour)
             }
         };
-        Self::Mark(Mark { shape, colour })
+        Ok(Change::Mark(Mark { shape, colour }))
     }
 }
 
-fn to_engine(changes: Vec<PageChange>) -> Vec<(usize, Change)> {
-    changes.into_iter().map(|change| (change.page, change.kind.into())).collect()
+fn to_engine(
+    pictures: &Pictures,
+    changes: Vec<PageChange>,
+) -> Result<Vec<(usize, Change)>, String> {
+    let convert = |change: PageChange| Ok((change.page, change.kind.into_change(pictures)?));
+    changes.into_iter().map(convert).collect()
 }
 
 /// Reads the file away from the window's thread and answers from it.
@@ -132,7 +144,7 @@ pub async fn preview_edits(
     side: u32,
     changes: Vec<PageChange>,
 ) -> Result<Response, String> {
-    let changes = to_engine(changes);
+    let changes = to_engine(&app.state(), changes)?;
     let draw = move |pdf: &[u8]| {
         Preview::with_changes(pdf, &changes)?.page_image(page, side.clamp(1, MAX_SIDE))
     };
@@ -150,7 +162,8 @@ pub async fn edit(
         job.progress("combine", 0, 0);
         let source = job.source(file)?;
         let original = std::fs::read(&source).map_err(|e| message(e.into()))?;
-        let result = edit::edit(&original, &to_engine(changes)).map_err(message)?;
+        let changes = to_engine(&job.app.state(), changes)?;
+        let result = edit::edit(&original, &changes).map_err(message)?;
         let mut report = Report { edited_pages: result.pages.len(), ..Default::default() };
         if result.was_signed {
             report.add_losses(&[Warning::SignatureInvalidated(source.clone())]);

@@ -1,15 +1,17 @@
 <script lang="ts">
-  import { choosePdfs, onDrop, openFiles, type OpenedFile } from '../lib/engine';
+  import { chooseFiles, onDrop, openFiles, type OpenedFile } from '../lib/engine';
   import Icon from './Icon.svelte';
 
   interface Props {
     multiple?: boolean;
+    /** JPG and PNG instead of PDF. */
+    images?: boolean;
     /** A small button instead of the large drop area. Dropping works anywhere either way. */
     compact?: boolean;
     disabled?: boolean;
     add: (files: OpenedFile[]) => void;
   }
-  let { multiple = false, compact = false, disabled = false, add }: Props = $props();
+  let { multiple = false, images = false, compact = false, disabled = false, add }: Props = $props();
 
   const REASONS = {
     locked: 'is locked. Remove its password, then add it again.',
@@ -29,7 +31,7 @@
     }
     loading = true;
     try {
-      const files = await openFiles(paths);
+      const files = await openFiles(paths, images);
       const refused = multiple ? undefined : files.find((file) => file.problem);
       if (refused?.problem) error = `${refused.name} ${REASONS[refused.problem]}`;
       else add(files);
@@ -40,7 +42,7 @@
     }
   }
 
-  const choose = async () => load(await choosePdfs(multiple));
+  const choose = async () => load(await chooseFiles(multiple, images));
 
   $effect(() => {
     const listening = onDrop((state) => (over = state === 'over'), (paths) => void load(paths));
@@ -51,12 +53,12 @@
 <div class="add">
   {#if compact}
     <button class={['secondary', { over }]} disabled={loading || disabled} onclick={choose}>
-      <Icon name="plus" />{loading ? 'Opening' : 'Add files'}
+      <Icon name="plus" />{loading ? 'Opening' : images ? 'Add images' : 'Add files'}
     </button>
   {:else}
     <button class={['drop', { over }]} disabled={loading} onclick={choose}>
       <Icon name="upload-simple" size={36} />
-      <b>{loading ? 'Opening' : `Click to select ${multiple ? 'files' : 'a file'} or drag and drop`}</b>
+      <b>{loading ? 'Opening' : `Click to select ${images ? 'images' : multiple ? 'files' : 'a file'} or drag and drop`}</b>
       <small>Files stay on this computer.</small>
     </button>
   {/if}

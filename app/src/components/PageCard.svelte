@@ -10,14 +10,15 @@
     position: number;
     selected: boolean;
     removing: boolean;
+    named: boolean;
     /** The list to change with the buttons on the page, or null to only select. */
     list: PageList | null;
     select: (extend: boolean) => void;
   }
-  let { item, size, fileName, position, selected, removing, list, select }: Props = $props();
+  let { item, size, fileName, position, selected, removing, named, list, select }: Props = $props();
 
   const only = $derived(new Set([item.key]));
-  const label = $derived(fileName ? `page ${item.page + 1} of ${fileName}` : `page ${item.page + 1}`);
+  const label = $derived(named && fileName ? fileName : fileName ? `page ${item.page + 1} of ${fileName}` : `page ${item.page + 1}`);
 </script>
 
 <div class={['card', { selected, removing: selected && removing }]}>
@@ -29,7 +30,7 @@
     onclick={(event) => select(event.shiftKey)}
   >
     <PageThumb file={item.file} page={item.page} rotate={item.rotate} {size} />
-    <span class="number">{item.page + 1}</span>
+    <span class="number">{named ? fileName : item.page + 1}</span>
   </button>
   {#if selected}
     <span class="tick"><Icon name={removing ? 'x' : 'check'} size={14} /></span>
@@ -87,6 +88,9 @@
   .number {
     display: block;
     margin-top: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }

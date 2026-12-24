@@ -9,7 +9,7 @@
 
 <div class="segments" role="group" aria-label={label}>
   {#each options as [key, text] (key)}
-    <button aria-pressed={value === key} onclick={() => (value = key)}>{text}</button>
+    <button type="button" aria-pressed={value === key} onclick={() => (value = key)}>{text}</button>
   {/each}
 </div>
 

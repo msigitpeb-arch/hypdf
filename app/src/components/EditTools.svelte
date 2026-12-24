@@ -1,5 +1,6 @@
 <script lang="ts">
   import { COLOURS, HINTS, MODES, type Mode } from '../lib/edits';
+  import Colours from './Colours.svelte';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -27,17 +28,7 @@
 <p class="hint">{HINTS[mode]}</p>
 {#if mode !== 'text'}
   <div class="bar">
-    <div class="colours" role="group" aria-label="Colour">
-      {#each COLOURS as [name, value] (value)}
-        <button
-          aria-label={name}
-          title={name}
-          aria-pressed={colour === value}
-          style:--colour={value}
-          onclick={() => (colour = value)}
-        ></button>
-      {/each}
-    </div>
+    <Colours options={COLOURS} bind:value={colour} />
     {#if mode === 'note'}
       <label class="size">
         Size
@@ -83,25 +74,6 @@
   .modes [aria-pressed='true']:hover {
     background: var(--accent);
     color: var(--strong);
-  }
-
-  .colours {
-    display: flex;
-    gap: 8px;
-  }
-
-  .colours button {
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border-radius: 50%;
-    background: var(--colour);
-    border: 1px solid var(--control);
-  }
-
-  .colours [aria-pressed='true'] {
-    outline: 2px solid var(--strong);
-    outline-offset: 2px;
   }
 
   .size {

@@ -4,9 +4,11 @@
   import Compress from './tools/Compress.svelte';
   import Crop from './tools/Crop.svelte';
   import Edit from './tools/Edit.svelte';
+  import Images from './tools/Images.svelte';
   import Merge from './tools/Merge.svelte';
   import Organize from './tools/Organize.svelte';
   import PickPages from './tools/PickPages.svelte';
+  import Sign from './tools/Sign.svelte';
   import Split from './tools/Split.svelte';
 </script>
 
@@ -31,6 +33,10 @@
     <Crop />
   {:else if route.tool === 'edit'}
     <Edit />
+  {:else if route.tool === 'sign'}
+    <Sign />
+  {:else if route.tool === 'images'}
+    <Images />
   {:else}
     <Home />
   {/if}
