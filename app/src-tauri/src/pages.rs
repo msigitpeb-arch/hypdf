@@ -6,8 +6,9 @@ use pdf_engine::preview::Preview;
 use tauri::http::{header, Request, Response, StatusCode};
 use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
+use crate::compression::Compressed;
 use crate::files::Files;
-use crate::jobs::{Compressed, Jobs};
+use crate::jobs::Jobs;
 
 pub const SCHEME: &str = "page";
 const THREADS: usize = 3;

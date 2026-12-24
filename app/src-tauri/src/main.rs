@@ -1,12 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod compression;
 mod editing;
 mod files;
 mod images;
 mod jobs;
 mod outcome;
 mod pages;
-mod split;
+mod picks;
+mod produce;
 
 use mimalloc::MiMalloc;
 
@@ -31,9 +33,8 @@ fn main() {
             editing::edit,
             images::add_picture,
             images::images_to_pdf,
-            jobs::arrange,
-            jobs::split,
-            jobs::compress,
+            compression::compress,
+            produce::produce,
             jobs::cancel,
             jobs::show_result,
         ])

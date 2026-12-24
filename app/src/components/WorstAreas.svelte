@@ -1,17 +1,19 @@
 <script lang="ts">
-  import { areaUrl } from '../lib/engine';
+  import { areaUrl, type Report } from '../lib/engine';
 
-  let { result, pages }: { result: number; pages: number[] } = $props();
+  let { areas }: { areas: Report['worst'] } = $props();
+
+  const place = (file: string | null, page: number) => `${file ? `${file}, page` : 'Page'} ${page + 1}`;
 </script>
 
 <h3>Worst areas</h3>
 <p class="hint">Check these before you send the file. Lowest quality first.</p>
-{#each pages as page (page)}
+{#each areas as { result, page, file } (`${result}-${page}`)}
   <div class="pair">
     {#each [['before', 'original'], ['after', 'result']] as const as [kind, label] (kind)}
       <figure>
-        <img src={areaUrl(kind, result, page)} alt="Part of page {page + 1}, {label}" loading="lazy" />
-        <figcaption>Page {page + 1}, {label}</figcaption>
+        <img src={areaUrl(kind, result, page)} alt="{place(file, page)}, {label}" loading="lazy" />
+        <figcaption>{place(file, page)}, {label}</figcaption>
       </figure>
     {/each}
   </div>

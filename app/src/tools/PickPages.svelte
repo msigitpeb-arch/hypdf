@@ -5,7 +5,7 @@
   import PageGrid from '../components/PageGrid.svelte';
   import RangeField from '../components/RangeField.svelte';
   import ToolPage from '../components/ToolPage.svelte';
-  import { arrange, chooseFolder, chooseTarget, split, type OpenedFile } from '../lib/engine';
+  import { arrange, chooseFolder, chooseTarget, produce, type OpenedFile } from '../lib/engine';
   import { baseName, plural } from '../lib/format';
   import { Job } from '../lib/job.svelte';
   import { PageList, pageItem } from '../lib/pages.svelte';
@@ -56,7 +56,7 @@
     const source = file;
     if (mode === 'extract' && separate) {
       const parts = byGroups(source, selected.map((page) => [page]));
-      return job.run(chooseFolder, (folder) => split(parts, folder));
+      return job.run(chooseFolder, (folder) => produce({ parts: parts, target: 'folder' }, folder));
     }
     const picks = kept.map((page) => plainPick(source.id, page));
     const ending = mode === 'extract' ? 'extracted' : 'shortened';

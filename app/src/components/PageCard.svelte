@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PageItem, PageList } from '../lib/pages.svelte';
+  import { baseName } from '../lib/format';
   import Icon from './Icon.svelte';
   import PageThumb from './PageThumb.svelte';
 
@@ -18,20 +19,32 @@
   let { item, size, fileName, position, selected, removing, named, list, select }: Props = $props();
 
   const only = $derived(new Set([item.key]));
-  const label = $derived(named && fileName ? fileName : fileName ? `page ${item.page + 1} of ${fileName}` : `page ${item.page + 1}`);
+  const label = $derived.by(() => {
+    if (item.blank) return 'empty page';
+    if (!fileName) return `page ${item.page + 1}`;
+    return named ? fileName : `page ${item.page + 1} of ${fileName}`;
+  });
+  const caption = $derived.by(() => {
+    if (item.blank) return 'Empty';
+    if (!fileName) return `${item.page + 1}`;
+    return named ? fileName : `${item.page + 1}, ${baseName(fileName)}`;
+  });
 </script>
 
 <div class={['card', { selected, removing: selected && removing }]}>
   <button
     class="pick"
     aria-pressed={selected}
-    aria-label={`Position ${position}, ${label}`}
+    aria-label={`Position ${position}, ${label}${item.cut && position > 1 ? ', starts a new file' : ''}`}
     title={fileName}
     onclick={(event) => select(event.shiftKey)}
   >
-    <PageThumb file={item.file} page={item.page} rotate={item.rotate} {size} />
-    <span class="number">{named ? fileName : item.page + 1}</span>
+    <PageThumb file={item.file} page={item.page} rotate={item.rotate} empty={item.blank !== undefined} {size} />
+    <span class="number">{caption}</span>
   </button>
+  {#if item.cut && position > 1}
+    <span class="cut"><Icon name="scissors" size={12} />New file</span>
+  {/if}
   {#if selected}
     <span class="tick"><Icon name={removing ? 'x' : 'check'} size={14} /></span>
   {/if}
@@ -106,6 +119,21 @@
     border-radius: 50%;
     background: var(--accent);
     color: var(--strong);
+  }
+
+  .cut {
+    position: absolute;
+    top: -10px;
+    right: -2px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 4px;
+    background: var(--strong);
+    color: var(--page);
+    font-size: 12px;
+    font-weight: 500;
   }
 
   .removing .tick {

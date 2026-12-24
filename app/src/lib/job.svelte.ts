@@ -37,7 +37,7 @@ export class Job {
   /** Reports come from several threads and can arrive out of order. */
   #follow(next: Progress) {
     const now = this.progress;
-    if (now?.step === next.step && now.done > next.done) return;
+    if (now?.file === next.file && now.step === next.step && now.done > next.done) return;
     this.progress = next;
   }
 }

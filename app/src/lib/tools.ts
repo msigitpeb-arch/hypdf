@@ -8,7 +8,9 @@ export type ToolId =
   | 'crop'
   | 'edit'
   | 'sign'
-  | 'images';
+  | 'images'
+  | 'multi'
+  | 'workflow';
 
 export interface Tool {
   id: ToolId;
@@ -21,6 +23,18 @@ export interface Tool {
 }
 
 export const CATEGORIES: { name: string; tools: Tool[] }[] = [
+  {
+    name: 'Automate',
+    tools: [
+      {
+        id: 'workflow',
+        name: 'Workflow Builder',
+        icon: 'flow-arrow',
+        summary: 'Run several steps in one go',
+        description: 'Line up steps, such as merge, compress and zip, and run them on any files.',
+      },
+    ],
+  },
   {
     name: 'Edit',
     tools: [
@@ -55,6 +69,13 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
   {
     name: 'Organize pages',
     tools: [
+      {
+        id: 'multi',
+        name: 'PDF Multi Tool',
+        icon: 'stack',
+        summary: 'Merge, split and arrange in one place',
+        description: 'Put pages of several PDFs in order, then save them as one file or several.',
+      },
       {
         id: 'merge',
         name: 'Merge PDF',

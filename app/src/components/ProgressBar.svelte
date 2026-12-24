@@ -8,30 +8,39 @@
     compress: 'Compressing',
     fit: 'Finding the best quality for this size',
     check: 'Comparing every page with the original',
-    split: 'Saving files',
   };
-  const UNITS = { combine: '', compress: 'Image', fit: '', check: 'Page', split: 'File' };
+  const UNITS = { combine: '', compress: 'Image', fit: '', check: 'Page' };
 
   let stopping = $state(false);
   const name = $derived(progress ? NAMES[progress.step] : 'Starting');
   const unit = $derived(progress ? UNITS[progress.step] : '');
   const known = $derived(progress !== null && progress.total > 0 && unit !== '');
-  const share = $derived(known && progress ? (progress.done / progress.total) * 100 : 0);
+  const several = $derived(progress !== null && progress.files > 1);
+  const share = $derived.by(() => {
+    if (!progress) return 0;
+    const step = known ? progress.done / progress.total : 0;
+    return (several ? (progress.file - 1 + step) / progress.files : step) * 100;
+  });
+  const measured = $derived(known || several);
 </script>
 
 <div class="bar">
   <div class="status">
     <div class="line">
       <b>{stopping ? 'Stopping' : name}</b>
-      {#if known && progress}<span>{unit} {progress.done} of {progress.total}</span>{/if}
+      {#if several && progress}
+        <span>File {progress.file} of {progress.files}</span>
+      {:else if known && progress}
+        <span>{unit} {progress.done} of {progress.total}</span>
+      {/if}
     </div>
     <div
       class="track"
       role="progressbar"
       aria-label={name}
-      aria-valuenow={known ? Math.round(share) : undefined}
+      aria-valuenow={measured ? Math.round(share) : undefined}
     >
-      <div class={{ unknown: !known }} style:width={known ? `${share}%` : undefined}></div>
+      <div class={{ unknown: !measured }} style:width={measured ? `${share}%` : undefined}></div>
     </div>
   </div>
   <button

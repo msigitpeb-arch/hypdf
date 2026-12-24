@@ -7,9 +7,11 @@
   import Images from './tools/Images.svelte';
   import Merge from './tools/Merge.svelte';
   import Organize from './tools/Organize.svelte';
+  import MultiTool from './tools/MultiTool.svelte';
   import PickPages from './tools/PickPages.svelte';
   import Sign from './tools/Sign.svelte';
   import Split from './tools/Split.svelte';
+  import Workflow from './tools/Workflow.svelte';
 </script>
 
 <!-- The web view's own menu offers actions like Reload that would lose the current work. -->
@@ -37,6 +39,10 @@
     <Sign />
   {:else if route.tool === 'images'}
     <Images />
+  {:else if route.tool === 'multi'}
+    <MultiTool />
+  {:else if route.tool === 'workflow'}
+    <Workflow />
   {:else}
     <Home />
   {/if}

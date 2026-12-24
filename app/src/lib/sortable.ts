@@ -11,6 +11,13 @@ export interface SortableOptions {
   move: (from: number, to: number) => void;
 }
 
+/** Moves one item so that it lands before the item now at `to`. */
+export function moveItem<T>(items: T[], from: number, to: number): T[] {
+  const moved = items.slice(from, from + 1);
+  const rest = items.filter((_, index) => index !== from);
+  return rest.toSpliced(to > from ? to - 1 : to, 0, ...moved);
+}
+
 /** Reorders children marked with data-index. Native drag and drop is taken by file drops. */
 export const sortable = (options: SortableOptions) => (node: HTMLElement) => {
   let from = -1;

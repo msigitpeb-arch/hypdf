@@ -170,7 +170,7 @@ pub async fn edit(
         }
         let sources = [source];
         let options = VerifyOptions { edited: result.pages, ..Default::default() };
-        report.add_check(&job.check_with(&sources, &result.pdf, options, &job.monitor)?);
+        report.add_check(&job.check(&sources, &result.pdf, options)?);
         output::save(&path, &result.pdf, &sources).map_err(message)?;
         report.files.push(SavedFile { name: file_name(&path), size: result.pdf.len() });
         Ok((report, vec![path]))

@@ -3,7 +3,7 @@
   import FileInfo from '../components/FileInfo.svelte';
   import RangeField from '../components/RangeField.svelte';
   import ToolPage from '../components/ToolPage.svelte';
-  import { arrange, chooseFolder, chooseTarget, split, type OpenedFile } from '../lib/engine';
+  import { arrange, chooseFolder, chooseTarget, produce, type OpenedFile } from '../lib/engine';
   import { baseName, plural } from '../lib/format';
   import { Job } from '../lib/job.svelte';
   import { byBookmarks, byGroups, everyN, oddAndEven } from '../lib/parts';
@@ -39,7 +39,7 @@
   const joined = $derived(mode === 'ranges' && combined);
 
   function save() {
-    if (!joined) return job.run(chooseFolder, (folder) => split(parts, folder));
+    if (!joined) return job.run(chooseFolder, (folder) => produce({ parts, target: 'folder' }, folder));
     return job.run(
       () => chooseTarget(`${baseName(file?.name ?? '')} pages`),
       (path) => arrange(parts.flatMap((part) => part.picks), path),

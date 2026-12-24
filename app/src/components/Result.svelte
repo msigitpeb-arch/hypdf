@@ -24,7 +24,12 @@
   const first = $derived(report.files[0]);
   const missed = $derived(report.limitMet === false);
   const title = $derived.by(() => {
-    if (report.files.length !== 1 || !first) return `${plural(report.files.length, 'file')} saved`;
+    const several = report.packed > 1 ? report.packed : report.files.length;
+    if (several !== 1 || !first) {
+      const saved = `${plural(several, 'file')} saved${report.packed > 1 ? ' in one zip' : ''}`;
+      if (limit === undefined) return saved;
+      return missed ? `${saved}, not all under ${limit}` : `${saved}, each under ${limit}`;
+    }
     const size = formatSize(first.size);
     if (limit === undefined) return `${first.name} saved`;
     return missed ? `${size}, over your ${limit} limit` : `${size}, under your ${limit} limit`;
@@ -41,7 +46,7 @@
   <div>
     <h1>{title}</h1>
     <p class="hint">
-      {#if limit === undefined && first && report.files.length === 1}{formatSize(first.size)}.{/if}
+      {#if (limit === undefined || report.packed > 1) && first && report.files.length === 1}{formatSize(first.size)}.{/if}
       {note ?? ''}
       {#if missed}This is the smallest size that stays readable.{/if}
     </p>
@@ -76,7 +81,7 @@
   </ul>
 {/if}
 
-{#if report.result !== null}<WorstAreas result={report.result} pages={report.worst} />{/if}
+{#if report.worst.length > 0}<WorstAreas areas={report.worst} />{/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 <div class="actions">
