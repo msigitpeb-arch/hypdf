@@ -163,7 +163,9 @@ extension and the ending stay visible.
 
 Minimum window 900 × 600, default 1200 × 800.
 
-- **Header:** 64px, fixed; 32px app icon and app name left.
+- **Header:** 64px, fixed; 32px app icon, app name and version left; "Update to
+  0.3.0" right once a new version is downloaded. A new version installs by itself only while the
+  app has not been touched since it opened.
 - **Home:** search field (max 512px, centred, Ctrl+K), then categories. Grid of 5 columns, 4
   below 1100px, 3 below 960px; gap 24px; content max 1280px.
 - **Form tools** (Merge by file, Split, Compress, Extract): centred panel, 672px.
@@ -317,4 +319,4 @@ levels) are left out, because nothing may change without being asked for.
 - **Don't** use indigo for decoration.
 - **Don't** hide a loss of quality or content behind a success message.
 - **Don't** add marketing sections, FAQs or "How it works" to tool pages.
-- **Don't** load fonts, icons or anything else from the network.
+- **Don't** load fonts, icons or anything else from the network. New versions are the exception.

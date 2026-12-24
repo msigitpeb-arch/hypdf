@@ -79,6 +79,12 @@ struct Place {
     files: AtomicUsize,
 }
 
+impl Jobs {
+    pub fn is_running(&self) -> bool {
+        self.lock().running.is_some()
+    }
+}
+
 pub type Outcome = Result<(Report, Vec<PathBuf>), String>;
 
 #[tauri::command]
