@@ -15,6 +15,9 @@ use crate::Result;
 
 /// PDF points to pixels: 100 dpi.
 const SCALE: f32 = 100.0 / 72.0;
+/// Rounding adds up where a page blends in layers. It only counts as rounding when the page
+/// is exactly the same without the marks.
+const LAYERED_ROUNDING: u8 = 8;
 const BOXES: [&str; 2] = ["MediaBox", "CropBox"];
 const FONT_FILES: [&str; 3] = ["FontFile", "FontFile2", "FontFile3"];
 
@@ -78,12 +81,37 @@ impl<'a> Checker<'a> {
             new.truncate(old.len());
         }
         expect(Check::Annotations, old == new);
-        let (old, new) = (render(&before, edited)?, render(&after, edited)?);
-        let difference = match edited {
-            Some(_) => Difference::outside_edits(&old, &new),
-            None => Difference::between(&old, &new),
-        };
+        let old_image = render(&before, edited)?;
+        let new_image = render(&after, edited)?;
+        let mut difference = Difference::between(&old_image, &new_image);
+        if edited.is_some() && !difference.is_identical() {
+            difference = Difference::outside_edits(&old_image, &new_image, LAYERED_ROUNDING);
+            drop(after);
+            let bare = self.render_without_marks(pair.result, old.len(), edited)?;
+            difference = difference.max(Difference::between(&old_image, &bare));
+        }
         Ok(Outcome { failed, difference })
+    }
+
+    /// Draws a page of the result with only its first `kept` annotations.
+    fn render_without_marks(
+        &self,
+        page: usize,
+        kept: usize,
+        edited: Option<&EditedPage>,
+    ) -> Result<Vec<u8>> {
+        let mut object = self.merged.find_page(page as i32)?;
+        let marked = object.copy_dict()?;
+        if let Some(list) = get(&object, "Annots")? {
+            let mut remaining = self.merged.new_array()?;
+            for annotation in items(&list)?.into_iter().take(kept) {
+                remaining.array_push(annotation)?;
+            }
+            object.dict_put("Annots", remaining)?;
+        }
+        let pixels = render(&self.merged.load_pdf_page(page as i32)?, edited);
+        object.write_object(&marked)?;
+        pixels
     }
 }
 
