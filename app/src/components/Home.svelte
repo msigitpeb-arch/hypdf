@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SHORTCUT, withShortcut } from '../lib/keys';
   import { enter } from '../lib/route.svelte';
   import { CATEGORIES } from '../lib/tools';
   import Icon from './Icon.svelte';
@@ -15,7 +16,7 @@
   );
 
   function shortcuts(event: KeyboardEvent) {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    if (withShortcut(event) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       field?.select();
     }
@@ -40,7 +41,7 @@
     placeholder="Search for a tool"
     spellcheck="false"
   />
-  <kbd>Ctrl K</kbd>
+  <kbd>{SHORTCUT} K</kbd>
 </div>
 
 {#each found as { name, tools } (name)}

@@ -1,5 +1,6 @@
 {
   "bundle": {
+    "targets": ["nsis"],
     "resources": { "../../.tools/pdfium.dll": "pdfium.dll", "../../licenses/*": "licenses/" }
   }
 }
