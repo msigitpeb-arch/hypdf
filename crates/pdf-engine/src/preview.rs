@@ -7,6 +7,7 @@ use mupdf::{Colorspace, Matrix};
 
 use crate::document::open;
 use crate::edit::{self, Change, Corners, Point};
+use crate::images::{self, is_image};
 use crate::merge::is_signed;
 use crate::{EngineError, Result};
 
@@ -32,8 +33,10 @@ pub struct Preview {
 }
 
 impl Preview {
+    /// Opens a PDF, or an image as a document of one page.
     pub fn open(path: &Path) -> Result<Self> {
-        Ok(Self { doc: open(path)? })
+        let doc = if is_image(path) { images::document(path)? } else { open(path)? };
+        Ok(Self { doc })
     }
 
     pub fn from_bytes(pdf: &[u8]) -> Result<Self> {

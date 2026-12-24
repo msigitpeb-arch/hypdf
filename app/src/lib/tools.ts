@@ -1,4 +1,14 @@
-export type ToolId = 'merge' | 'split' | 'extract' | 'delete' | 'organize' | 'compress' | 'crop' | 'edit';
+export type ToolId =
+  | 'merge'
+  | 'split'
+  | 'extract'
+  | 'delete'
+  | 'organize'
+  | 'compress'
+  | 'crop'
+  | 'edit'
+  | 'sign'
+  | 'images';
 
 export interface Tool {
   id: ToolId;
@@ -20,6 +30,25 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
         icon: 'pencil-simple',
         summary: 'Change text, highlight and draw',
         description: 'Change text in its own font, add text, highlight and draw.',
+      },
+      {
+        id: 'sign',
+        name: 'Sign PDF',
+        icon: 'signature',
+        summary: 'Draw, type or upload a signature',
+        description: 'Place your signature on the page. It is a picture, not a digital certificate.',
+      },
+    ],
+  },
+  {
+    name: 'Convert to PDF',
+    tools: [
+      {
+        id: 'images',
+        name: 'JPG to PDF',
+        icon: 'image',
+        summary: 'Turn JPG and PNG images into a PDF',
+        description: 'Turn JPG and PNG images into one PDF, one image per page.',
       },
     ],
   },

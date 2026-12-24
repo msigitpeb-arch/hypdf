@@ -188,8 +188,27 @@ def editable():
     save(doc, "editable.pdf")
 
 
+def images():
+    """The same scene in every storage a photo or screenshot can have."""
+    scene = Image.new("RGB", (240, 160), (250, 250, 250))
+    draw = ImageDraw.Draw(scene)
+    draw.rectangle((0, 0, 79, 59), fill=(210, 40, 40))
+    draw.rectangle((160, 100, 239, 159), fill=(30, 90, 200))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    sideways = scene.transpose(Image.Transpose.ROTATE_90)
+    sideways.save(OUT / "photo_turned.jpg", quality=92, exif=exif, dpi=(144, 144))
+    scene.convert("CMYK").save(OUT / "photo_cmyk.jpg", quality=92)
+    scene.save(OUT / "picture.png", dpi=(144, 144))
+    scene.convert("1").save(OUT / "picture_1bit.png")
+    see_through = scene.convert("RGBA")
+    see_through.putalpha(Image.linear_gradient("L").resize(scene.size))
+    see_through.save(OUT / "picture_see_through.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    images()
     linked("links_a", (0, 0, 0))
     linked("links_b", (0.1, 0.3, 0.7))
     form("form_a", "Budi")

@@ -11,8 +11,10 @@
     editable?: boolean;
     /** Marks selected pages as going away. */
     removing?: boolean;
+    /** Shows file names instead of page numbers. */
+    named?: boolean;
   }
-  let { list, files, editable = false, removing = false }: Props = $props();
+  let { list, files, editable = false, removing = false, named = false }: Props = $props();
 
   let drag = $state.raw<{ from: number; to: number } | null>(null);
   const byId = $derived(new Map(files.map((file) => [file.id, file])));
@@ -66,10 +68,11 @@
       <PageCard
         {item}
         size={byId.get(item.file)?.pages[item.page] ?? [595, 842]}
-        fileName={files.length > 1 ? byId.get(item.file)?.name : undefined}
+        fileName={named || files.length > 1 ? byId.get(item.file)?.name : undefined}
         position={index + 1}
         selected={list.selected.has(item.key)}
         {removing}
+        {named}
         list={editable ? list : null}
         select={(extend) => list.toggle(item.key, extend)}
       />

@@ -4,7 +4,7 @@ use crate::edit::EditedPage;
 const MAX_SCAN_RMS: f32 = 10.0;
 const MAX_SCAN_SHIFT: f32 = 1.5;
 /// A see-through mark makes a renderer blend the whole page, which can round every colour.
-const BLEND_ROUNDING: u8 = 1;
+pub const BLEND_ROUNDING: u8 = 1;
 
 /// Paints over the edited parts of a drawn page, so that comparing it leaves them out.
 pub fn blank(pixels: &mut [u8], width: usize, height: usize, edited: &EditedPage, scale: f32) {
@@ -33,8 +33,8 @@ impl Difference {
     const DIFFERENT_SIZE: Self = Self { rms: f32::INFINITY, shift: f32::INFINITY };
 
     /// Compares what is left of two drawings of an edited page after `blank`.
-    pub fn outside_edits(a: &[u8], b: &[u8]) -> Self {
-        let is_rounding = |(x, y): (&u8, &u8)| x.abs_diff(*y) <= BLEND_ROUNDING;
+    pub fn outside_edits(a: &[u8], b: &[u8], rounding: u8) -> Self {
+        let is_rounding = |(x, y): (&u8, &u8)| x.abs_diff(*y) <= rounding;
         if a.len() == b.len() && a.iter().zip(b).all(is_rounding) {
             return Self { rms: 0.0, shift: 0.0 };
         }
@@ -71,5 +71,18 @@ impl Difference {
 
     pub fn max(self, other: Self) -> Self {
         Self { rms: self.rms.max(other.rms), shift: self.shift.max(other.shift) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Difference;
+
+    #[test]
+    fn only_rounding_is_ignored_around_edits() {
+        let page = [100, 100, 100, 255];
+        assert!(Difference::outside_edits(&page, &[101, 99, 100, 255], 1).is_identical());
+        assert!(!Difference::outside_edits(&page, &[102, 100, 100, 255], 1).is_identical());
+        assert!(!Difference::between(&page, &[101, 100, 100, 255]).is_identical());
     }
 }

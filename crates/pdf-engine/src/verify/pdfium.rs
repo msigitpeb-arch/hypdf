@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 use pdfium_render::prelude::*;
 
 use super::pairs::PagePair;
-use super::pixels::blank;
+use super::pixels::{blank, BLEND_ROUNDING};
 use super::Difference;
 use crate::edit::{EditedPage, EditedPages};
 use crate::monitor::Monitor;
@@ -52,7 +52,7 @@ pub fn compare(
             let before = render(&source, pair.page, ignored)?;
             let after = render(&merged, pair.result, ignored)?;
             differences[pair.result] = Some(match ignored {
-                Some(_) => Difference::outside_edits(&before, &after),
+                Some(_) => Difference::outside_edits(&before, &after, BLEND_ROUNDING),
                 None => Difference::between(&before, &after),
             });
         }

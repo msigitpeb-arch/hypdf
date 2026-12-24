@@ -128,12 +128,12 @@ impl Mark {
 }
 
 impl Area {
-    fn has_size(&self) -> bool {
+    pub fn has_size(&self) -> bool {
         self.right > self.left && self.bottom > self.top
     }
 }
 
-fn get_rotation(page: &PdfPage) -> Result<i32> {
+pub fn get_rotation(page: &PdfPage) -> Result<i32> {
     Ok(match page.object().get_dict_inheritable("Rotate")? {
         Some(value) if value.is_number()? => value.as_int()?.rem_euclid(360),
         _ => 0,

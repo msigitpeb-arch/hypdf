@@ -59,6 +59,7 @@ export type Change = { page: number } & (
   | { kind: 'rectangle'; area: Bounds; width: number; colour: Rgb }
   | { kind: 'pen'; strokes: Point[][]; width: number; colour: Rgb }
   | { kind: 'note'; area: Bounds; text: string; size: number; colour: Rgb }
+  | { kind: 'picture'; area: Bounds; picture: number }
 );
 
 export interface Report {
@@ -85,7 +86,10 @@ export interface CompressOptions {
   zip: boolean;
 }
 
-export const openFiles = (paths: string[]) => invoke<OpenedFile[]>('open_files', { paths });
+export type Paper = 'a4' | 'letter' | 'image';
+
+export const openFiles = (paths: string[], images: boolean) =>
+  invoke<OpenedFile[]>('open_files', { paths, images });
 export const arrange = (picks: Pick[], path: string) => invoke<Report>('arrange', { picks, path });
 export const split = (parts: Part[], folder: string) => invoke<Report>('split', { parts, folder });
 export const compress = (options: CompressOptions, path: string) =>
@@ -98,6 +102,17 @@ export const previewEdits = (file: number, page: number, side: number, changes: 
   invoke<ArrayBuffer>('preview_edits', { file, page, side, changes });
 export const edit = (file: number, changes: Change[], path: string) =>
   invoke<Report>('edit', { file, changes, path });
+/** Hands a JPEG or PNG to the engine, which answers with its number. */
+export const addPicture = (bytes: Uint8Array) => invoke<number>('add_picture', bytes);
+export const imagesToPdf = (
+  items: readonly { file: number; rotate: number }[],
+  paper: Paper,
+  margin: number,
+  path: string,
+) => {
+  const images = items.map(({ file, rotate }) => ({ file, rotate }));
+  return invoke<Report>('images_to_pdf', { images, paper, margin, path });
+};
 export const cancel = () => invoke<void>('cancel');
 export const showResult = (inFolder: boolean) => invoke<void>('show_result', { inFolder });
 
@@ -121,8 +136,11 @@ export function onDrop(
   });
 }
 
-export async function choosePdfs(multiple: boolean): Promise<string[]> {
-  const chosen = await open({ multiple, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+const PDFS = { name: 'PDF', extensions: ['pdf'] };
+const IMAGES = { name: 'JPG and PNG', extensions: ['jpg', 'jpeg', 'jfif', 'png'] };
+
+export async function chooseFiles(multiple: boolean, images: boolean): Promise<string[]> {
+  const chosen = await open({ multiple, filters: [images ? IMAGES : PDFS] });
   if (chosen === null) return [];
   return Array.isArray(chosen) ? chosen : [chosen];
 }

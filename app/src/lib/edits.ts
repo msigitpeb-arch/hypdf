@@ -86,6 +86,8 @@ export function describe(change: Change): string {
       return 'Rectangle';
     case 'pen':
       return 'Pen';
+    case 'picture':
+      return 'Signature';
   }
 }
 
