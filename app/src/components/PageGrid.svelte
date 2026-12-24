@@ -17,6 +17,7 @@
   let { list, files, editable = false, removing = false, named = false }: Props = $props();
 
   let drag = $state.raw<{ from: number; to: number } | null>(null);
+  const DEFAULT_SIZE: [number, number] = [595, 842];
   const byId = $derived(new Map(files.map((file) => [file.id, file])));
   const dragged = $derived.by(() => {
     const item = drag && list.items[drag.from];
@@ -36,11 +37,15 @@
     const keys = focused === undefined ? list.selected : list.affected(Number(focused));
     if (event.ctrlKey || event.metaKey) {
       if (key === 'a') list.selectAll();
-      else if (key === 'z' && editable) list.undo();
+      else if (!editable) return;
+      else if (key === 'y' || (key === 'z' && event.shiftKey)) list.redo();
+      else if (key === 'z') list.undo();
+      else if (key === 'd') list.duplicate(keys);
       else return;
     } else if (key === 'escape') list.selectNone();
     else if (!editable) return;
     else if (key === 'delete') list.remove(keys);
+    else if (key === 'r') list.rotate(keys, event.shiftKey ? 270 : 90);
     else if (event.altKey && (key === 'arrowleft' || key === 'arrowup')) list.shift(keys, -1);
     else if (event.altKey && (key === 'arrowright' || key === 'arrowdown')) list.shift(keys, 1);
     else return;
@@ -67,7 +72,7 @@
     >
       <PageCard
         {item}
-        size={byId.get(item.file)?.pages[item.page] ?? [595, 842]}
+        size={item.blank ?? byId.get(item.file)?.pages[item.page] ?? DEFAULT_SIZE}
         fileName={named || files.length > 1 ? byId.get(item.file)?.name : undefined}
         position={index + 1}
         selected={list.selected.has(item.key)}

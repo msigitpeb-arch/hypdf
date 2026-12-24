@@ -1,4 +1,4 @@
-PDF Tools is free software under the GNU Affero General Public License, version 3 or later
+Hyper PDF is free software under the GNU Affero General Public License, version 3 or later
 (AGPL-3.0.txt). It includes MuPDF by Artifex under the same license.
 
 Other bundled parts:

@@ -99,7 +99,7 @@ describe('page list', () => {
     const pages = list();
     pages.duplicate(keys(pages, 1));
     pages.rotate(keys(pages, 2));
-    expect(pages.picks.map((pick) => [pick.page, pick.rotate])).toEqual([
+    expect(pages.items.map((item) => [item.page, item.rotate])).toEqual([
       [0, 0], [1, 0], [1, 90], [2, 0], [3, 0],
     ]);
   });

@@ -9,20 +9,14 @@
 
 <script lang="ts">
   import { parseRanges } from '../lib/ranges';
-  import { sortable } from '../lib/sortable';
+  import { moveItem, sortable } from '../lib/sortable';
   import FileInfo from './FileInfo.svelte';
   import Icon from './Icon.svelte';
 
   let { entries = $bindable() }: { entries: Entry[] } = $props();
   let drag = $state.raw<{ from: number; to: number } | null>(null);
 
-  function move(from: number, to: number) {
-    const moved = entries[from];
-    if (!moved) return;
-    const next = entries.filter((_, index) => index !== from);
-    next.splice(to > from ? to - 1 : to, 0, moved);
-    entries = next;
-  }
+  const move = (from: number, to: number) => (entries = moveItem(entries, from, to));
 
   function moveByKey(event: KeyboardEvent, index: number) {
     if (!event.altKey) return;

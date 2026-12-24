@@ -1,6 +1,8 @@
-# pdf-tools
+# Hyper PDF
 
-Offline desktop PDF tools: edit, sign, JPG to PDF, merge, split, extract, delete, organize, compress and crop.
+Offline desktop PDF tools: edit, sign, JPG to PDF, merge, split, extract, delete,
+organize, compress and crop. A multi tool arranges pages of several files, and a workflow
+runs several steps in one go.
 
 The engine never edits a source file and never saves a result that fails verification.
 
@@ -54,6 +56,9 @@ all commands.
   signatures. The merge report lists every case.
 - Cropping hides content outside the frame; it stays in the file. Cropped and rotated pages
   are compared with one renderer instead of two.
+- A workflow with a size limit and a zip applies the limit to the zip when it holds one PDF,
+  and to each PDF otherwise.
+- Saved workflows stay on this computer, in the storage of the app.
 - Editing replaces text line by line and does not move text to the next line. It uses the
   font inside the PDF; letters that font lacks are named and nothing is changed. Vertical
   text, invisible text over scans, and text inside embedded drawings cannot be edited.

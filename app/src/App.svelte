@@ -1,4 +1,5 @@
 <script lang="ts">
+  import icon from './assets/icon.png';
   import Home from './components/Home.svelte';
   import { route } from './lib/route.svelte';
   import Compress from './tools/Compress.svelte';
@@ -7,16 +8,19 @@
   import Images from './tools/Images.svelte';
   import Merge from './tools/Merge.svelte';
   import Organize from './tools/Organize.svelte';
+  import MultiTool from './tools/MultiTool.svelte';
   import PickPages from './tools/PickPages.svelte';
   import Sign from './tools/Sign.svelte';
   import Split from './tools/Split.svelte';
+  import Workflow from './tools/Workflow.svelte';
 </script>
 
 <!-- The web view's own menu offers actions like Reload that would lose the current work. -->
 <svelte:window oncontextmenu={(event) => event.preventDefault()} />
 
 <header>
-  <b>PDF Tools</b>
+  <img src={icon} alt="" width="32" height="32" />
+  <b>Hyper PDF</b>
 </header>
 <main>
   {#if route.tool === 'merge'}
@@ -37,6 +41,10 @@
     <Sign />
   {:else if route.tool === 'images'}
     <Images />
+  {:else if route.tool === 'multi'}
+    <MultiTool />
+  {:else if route.tool === 'workflow'}
+    <Workflow />
   {:else}
     <Home />
   {/if}
@@ -49,6 +57,7 @@
     top: 0;
     z-index: 2;
     display: flex;
+    gap: 12px;
     align-items: center;
     padding: 0 24px;
     background: var(--page);

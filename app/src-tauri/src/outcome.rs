@@ -18,9 +18,9 @@ pub struct Report {
     pub changed_pages: usize,
     pub edited_pages: usize,
     pub limit_met: Option<bool>,
-    /// Number for asking for images of the worst areas.
-    pub result: Option<usize>,
-    pub worst: Vec<usize>,
+    /// How many PDFs the saved zip holds, if it was made from parts.
+    pub packed: usize,
+    pub worst: Vec<Worst>,
     pub losses: Vec<Loss>,
 }
 
@@ -28,6 +28,16 @@ pub struct Report {
 pub struct SavedFile {
     pub name: String,
     pub size: usize,
+}
+
+/// A place to look at after compressing.
+#[derive(Serialize)]
+pub struct Worst {
+    /// Number for asking for its images.
+    pub result: usize,
+    pub page: usize,
+    /// Named when there are several files.
+    pub file: Option<String>,
 }
 
 #[derive(Serialize, PartialEq)]
@@ -38,8 +48,8 @@ pub struct Loss {
 
 impl Report {
     pub fn add_check(&mut self, check: &VerifyReport) {
+        self.second_check = check.pdfium_checked && (self.pages == 0 || self.second_check);
         self.pages += check.pages;
-        self.second_check = check.pdfium_checked;
         self.changed_pages += check.pages - check.identical_pages;
     }
 
@@ -51,12 +61,23 @@ impl Report {
         }
     }
 
-    pub fn add_compression(&mut self, compressed: &Compressed) {
-        self.limit_met = Some(!matches!(compressed.outcome, Outcome::TooLarge { .. }));
+    /// Returns the pages to show, lowest quality first.
+    pub fn add_compression(&mut self, compressed: &Compressed) -> Vec<usize> {
+        let met = !matches!(compressed.outcome, Outcome::TooLarge { .. });
+        self.limit_met = Some(met && self.limit_met != Some(false));
+        let mut pages = Vec::new();
         for page in compressed.images.iter().filter_map(|image| image.pages.first()) {
-            if self.worst.len() < SHOWN_AREAS && !self.worst.contains(page) {
-                self.worst.push(*page);
+            if pages.len() < SHOWN_AREAS && !pages.contains(page) {
+                pages.push(*page);
             }
+        }
+        pages
+    }
+
+    /// Names the file that the areas added last belong to.
+    pub fn name_file(&mut self, name: &str) {
+        for area in self.worst.iter_mut().filter(|area| area.file.is_none()) {
+            area.file = Some(name.to_string());
         }
     }
 }

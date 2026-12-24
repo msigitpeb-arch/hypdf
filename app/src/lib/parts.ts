@@ -1,8 +1,14 @@
-import type { OpenedFile, Part, Pick } from './engine';
+import type { OpenedFile, PagePick } from './engine';
 import { baseName, safeName } from './format';
 import { formatRanges } from './ranges';
 
-export const plainPick = (file: number, page: number): Pick => ({
+/** A part made of file pages only. */
+export interface PagePart {
+  name: string;
+  picks: PagePick[];
+}
+
+export const plainPick = (file: number, page: number): PagePick => ({
   file,
   page,
   rotate: 0,
@@ -11,7 +17,7 @@ export const plainPick = (file: number, page: number): Pick => ({
 
 export const allPages = (file: OpenedFile) => file.pages.map((_, page) => page);
 
-const part = (file: OpenedFile, label: string, pages: number[]): Part => ({
+const part = (file: OpenedFile, label: string, pages: number[]): PagePart => ({
   name: `${baseName(file.name)} ${label}`,
   picks: pages.map((page) => plainPick(file.id, page)),
 });
@@ -22,14 +28,14 @@ const pagesLabel = (pages: number[]) =>
 export const byGroups = (file: OpenedFile, groups: number[][]) =>
   groups.map((pages) => part(file, pagesLabel(pages), pages));
 
-export function everyN(file: OpenedFile, size: number): Part[] {
+export function everyN(file: OpenedFile, size: number): PagePart[] {
   const pages = allPages(file);
   const groups: number[][] = [];
   for (let i = 0; i < pages.length; i += size) groups.push(pages.slice(i, i + size));
   return byGroups(file, groups);
 }
 
-export function oddAndEven(file: OpenedFile): Part[] {
+export function oddAndEven(file: OpenedFile): PagePart[] {
   const pages = allPages(file);
   const halves: [string, number[]][] = [
     ['odd pages', pages.filter((page) => page % 2 === 0)],
@@ -39,7 +45,7 @@ export function oddAndEven(file: OpenedFile): Part[] {
 }
 
 /** One file per top-level bookmark; pages before the first one form a file of their own. */
-export function byBookmarks(file: OpenedFile): Part[] {
+export function byBookmarks(file: OpenedFile): PagePart[] {
   const pages = allPages(file);
   const starts = new Map<number, string>();
   for (const [title, page] of file.bookmarks) if (!starts.has(page)) starts.set(page, title);

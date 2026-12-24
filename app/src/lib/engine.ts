@@ -22,12 +22,15 @@ export interface Margins {
   left: number;
 }
 
-export interface Pick {
+export interface PagePick {
   file: number;
   page: number;
   rotate: number;
   crop: Margins | null;
 }
+
+/** A page of an open file, or an empty page of this width and height in points. */
+export type Pick = PagePick | { blank: [number, number] };
 
 export interface Part {
   name: string;
@@ -69,15 +72,26 @@ export interface Report {
   changedPages: number;
   editedPages: number;
   limitMet: boolean | null;
-  result: number | null;
-  worst: number[];
+  /** How many PDFs the saved zip holds, if it was made from parts. */
+  packed: number;
+  worst: { result: number; page: number; file: string | null }[];
   losses: { kind: string; file: string }[];
 }
 
 export interface Progress {
-  step: 'combine' | 'compress' | 'fit' | 'check' | 'split';
+  step: 'combine' | 'compress' | 'fit' | 'check';
   done: number;
   total: number;
+  /** Which of several files is being made, counted from 1. */
+  file: number;
+  files: number;
+}
+
+export interface Order {
+  parts: Part[];
+  /** One PDF, a folder with a PDF for each part, or a zip with all of them. */
+  target: 'file' | 'folder' | 'zip';
+  compression?: { limit: number | null } | null;
 }
 
 export interface CompressOptions {
@@ -90,10 +104,12 @@ export type Paper = 'a4' | 'letter' | 'image';
 
 export const openFiles = (paths: string[], images: boolean) =>
   invoke<OpenedFile[]>('open_files', { paths, images });
-export const arrange = (picks: Pick[], path: string) => invoke<Report>('arrange', { picks, path });
-export const split = (parts: Part[], folder: string) => invoke<Report>('split', { parts, folder });
-export const compress = (options: CompressOptions, path: string) =>
-  invoke<Report>('compress', { ...options, path });
+export const produce = ({ parts, target, compression = null }: Order, path: string) =>
+  invoke<Report>('produce', { parts, target, compression, path });
+export const arrange = (picks: Pick[], path: string) =>
+  produce({ parts: [{ name: '', picks }], target: 'file' }, path);
+export const compress = ({ file, limit, zip }: CompressOptions, path: string) =>
+  invoke<Report>('compress', { file, compression: { limit }, zip, path });
 export const textLines = (file: number, page: number) =>
   invoke<TextLine[]>('text_lines', { file, page });
 export const selectText = (file: number, page: number, from: Point, to: Point) =>
@@ -154,6 +170,10 @@ export const askToDiscard = () =>
   });
 
 export const chooseFolder = () => open({ directory: true, title: 'Save the files in' });
+
+/** Asks for a place that fits the order. */
+export const chooseFor = (target: Order['target'], name: string) =>
+  target === 'folder' ? chooseFolder() : chooseTarget(name, target === 'zip' ? 'zip' : 'pdf');
 
 export function chooseTarget(name: string, extension: 'pdf' | 'zip' = 'pdf') {
   const filters = [{ name: extension.toUpperCase(), extensions: [extension] }];

@@ -6,8 +6,10 @@
     page: number;
     rotate: number;
     size: [number, number];
+    /** White paper instead of a page of the file. */
+    empty?: boolean;
   }
-  let { file, page, rotate, size }: Props = $props();
+  let { file, page, rotate, size, empty = false }: Props = $props();
 
   const BOX = { width: 126, height: 166 };
   /** Sharp on screens with 200% scaling. */
@@ -22,6 +24,14 @@
 </script>
 
 <span class="box">
+  {#if empty}
+    <span
+      class="paper"
+      style:width="{size[0] * scale}px"
+      style:height="{size[1] * scale}px"
+      style:transform="rotate({rotate}deg) scale({turned})"
+    ></span>
+  {:else}
   <img
     class={status}
     src={pageUrl(file, page, SIDE)}
@@ -34,6 +44,7 @@
     onload={() => (status = 'ready')}
     onerror={() => (status = 'failed')}
   />
+  {/if}
   {#if status === 'failed'}<small>No preview</small>{/if}
 </span>
 
@@ -45,10 +56,15 @@
     position: relative;
   }
 
-  img {
+  img,
+  .paper {
     border-radius: 2px;
     background: var(--raised);
     transition: transform 0.2s;
+  }
+
+  .paper {
+    background: #fff;
   }
 
   .failed {
