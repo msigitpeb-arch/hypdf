@@ -8,6 +8,11 @@ export function adviceFor({ files, blurry }: Pick<Report, 'files' | 'blurry'>): 
   }
   if (blurry) {
     advice.push('Use the Hyper preset, if blurry scans and photos are fine. It goes further than a target size.');
+  } else {
+    // Scans that were compressed before cannot be reduced again.
+    advice.push(
+      'If these files were compressed before, start from the originals: merge them first, then compress once.',
+    );
   }
   advice.push(
     'Split the PDF and send the parts separately.',
