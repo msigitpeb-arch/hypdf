@@ -68,10 +68,12 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Open a PDF in the bundled app
         run: bash .github/smoke-${{ runner.os }}.sh
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: 'screens-${{ matrix.name }}', path: screens, if-no-files-found: ignore }
       - name: Collect the bundles
         run: bash scripts/collect-bundles.sh ${{ matrix.name }}
       - uses: actions/upload-artifact@v7
         with: { name: 'bundles-${{ matrix.name }}', path: target/bundles, if-no-files-found: error }
+      - name: Update an old version to this one
+        run: bash .github/update-test.sh ${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'screens-${{ matrix.name }}', path: screens, if-no-files-found: ignore }

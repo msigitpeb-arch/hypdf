@@ -19,7 +19,15 @@ xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null
 shot home 5
 xdotool key ctrl+k; xdotool type multi; xdotool key Return; shot tool
 xdotool key Tab Tab Return; shot dialog
-xdotool type "$PWD/crates/pdf-engine/tests/fixtures/mixed_pages.pdf"; xdotool key Return; shot pages 4
+pdf="$PWD/crates/pdf-engine/tests/fixtures/mixed_pages.pdf"
+xdotool type "$pdf"; xdotool key Return; shot pages 4
+mkdir -p /tmp/saved
+xdotool mousemove 1130 691 click 1; shot save
+xdotool type /tmp/saved/out.pdf; xdotool key Return
+# The saved copy must show exactly the pages of the original.
+for _ in $(seq 30); do [[ -n "$(ls /tmp/saved/*.pdf 2>/dev/null)" ]] && break; sleep 2; done
+sleep 3; shot saved 0
+target/release/pdf-tools verify -r /tmp/saved/*.pdf "$pdf"
 kill -0 "$app" && kill "$app"; wait "$app" || true
 
 chmod +x target/dist/bundle/appimage/*.AppImage

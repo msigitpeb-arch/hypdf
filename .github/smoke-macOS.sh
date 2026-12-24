@@ -20,7 +20,29 @@ open -a "$app"
 press 'keystroke "k" using command down' || { echo "No permission to press keys here."; kill "$pid"; exit 0; }
 press 'keystroke "multi"'; press 'key code 36'; shot tool
 press 'key code 48'; press 'key code 48'; press 'key code 36'; shot dialog 3
-press 'keystroke "/"'; sleep 1
-press "keystroke \"${PWD#/}/crates/pdf-engine/tests/fixtures/mixed_pages.pdf\""; sleep 1
-press 'key code 36'; sleep 1; press 'key code 36'; shot pages 4
+pdf="$PWD/crates/pdf-engine/tests/fixtures/mixed_pages.pdf"
+# The Intel machines are slow, hence the long pauses.
+press 'keystroke "/"'; sleep 3
+press "keystroke \"${pdf#/}\""; sleep 4
+press 'key code 36'; sleep 4; press 'key code 36'; shot pages 8
+
+mkdir -p /tmp/saved
+osascript <<'APPLESCRIPT'
+tell application "System Events" to tell process "Hyper PDF"
+  repeat with element in (entire contents of window 1)
+    if role of element is "AXButton" and description of element is "Save new PDF" then
+      click element
+      exit repeat
+    end if
+  end repeat
+end tell
+APPLESCRIPT
+shot save 4
+press 'keystroke "g" using {command down, shift down}'; sleep 3
+press 'keystroke "/tmp/saved"'; sleep 3
+press 'key code 36'; sleep 3; press 'key code 36'
+# The saved copy must show exactly the pages of the original.
+for _ in $(seq 30); do [[ -n "$(ls /tmp/saved/*.pdf 2>/dev/null)" ]] && break; sleep 2; done
+sleep 3; shot saved 0
+target/release/pdf-tools verify -r /tmp/saved/*.pdf "$pdf"
 kill -0 "$pid"; kill "$pid"
