@@ -1,6 +1,7 @@
 pub mod arrange;
 pub mod compress;
 mod document;
+pub mod edit;
 mod error;
 mod flate;
 pub mod merge;

@@ -63,8 +63,7 @@ fn verify_options(compressed: &Compressed) -> VerifyOptions {
     VerifyOptions {
         changed_pages: compressed.changed_pages(),
         fonts_repacked: !matches!(compressed.outcome, Outcome::Lossless { .. }),
-        picks: None,
-        pdfium: None,
+        ..Default::default()
     }
 }
 

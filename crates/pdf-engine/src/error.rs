@@ -11,6 +11,8 @@ pub enum EngineError {
     Codec(String),
     PasswordRequired(PathBuf),
     Invalid(String),
+    /// Letters the font of the edited text does not have.
+    MissingLetters(String),
     Cancelled,
 }
 
@@ -23,6 +25,9 @@ impl fmt::Display for EngineError {
             Self::Codec(e) => write!(f, "image codec error: {e}"),
             Self::PasswordRequired(p) => write!(f, "password required: {}", p.display()),
             Self::Invalid(e) => f.write_str(e),
+            Self::MissingLetters(letters) => {
+                write!(f, "this font does not have: {letters}")
+            }
             Self::Cancelled => f.write_str("cancelled"),
         }
     }
