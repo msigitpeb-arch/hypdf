@@ -29,12 +29,21 @@ press 'key code 36'; sleep 4; press 'key code 36'; shot pages 8
 mkdir -p /tmp/saved
 osascript <<'APPLESCRIPT'
 tell application "System Events" to tell process "Hyper PDF"
-  repeat with element in (entire contents of window 1)
-    if role of element is "AXButton" and description of element is "Save new PDF" then
-      click element
-      exit repeat
-    end if
+  set found to {}
+  set elements to entire contents of window 1
+  repeat with element in elements
+    try
+      if role of element is "AXButton" then
+        set label to (name of element as text) & "/" & (description of element as text)
+        set end of found to label
+        if label contains "Save new PDF" then
+          click element
+          return "Clicked " & label
+        end if
+      end if
+    end try
   end repeat
+  error "There is no save button among " & (count of elements) & " elements: " & (found as text)
 end tell
 APPLESCRIPT
 shot save 4
