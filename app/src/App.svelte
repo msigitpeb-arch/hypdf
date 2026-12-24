@@ -3,6 +3,7 @@
   import { route } from './lib/route.svelte';
   import Compress from './tools/Compress.svelte';
   import Crop from './tools/Crop.svelte';
+  import Edit from './tools/Edit.svelte';
   import Merge from './tools/Merge.svelte';
   import Organize from './tools/Organize.svelte';
   import PickPages from './tools/PickPages.svelte';
@@ -28,6 +29,8 @@
     <Compress />
   {:else if route.tool === 'crop'}
     <Crop />
+  {:else if route.tool === 'edit'}
+    <Edit />
   {:else}
     <Home />
   {/if}

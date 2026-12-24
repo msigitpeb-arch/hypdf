@@ -6,6 +6,7 @@ use mupdf::pdf::PdfDocument;
 use mupdf::{Colorspace, Matrix};
 
 use crate::document::open;
+use crate::edit::{self, Change, Corners, Point};
 use crate::merge::is_signed;
 use crate::{EngineError, Result};
 
@@ -37,6 +38,18 @@ impl Preview {
 
     pub fn from_bytes(pdf: &[u8]) -> Result<Self> {
         Ok(Self { doc: PdfDocument::from_bytes(pdf)? })
+    }
+
+    /// The file as it would look with changes, without saving it.
+    pub fn with_changes(pdf: &[u8], changes: &[(usize, Change)]) -> Result<Self> {
+        let mut doc = PdfDocument::from_bytes(pdf)?;
+        edit::apply(pdf, &mut doc, changes)?;
+        Ok(Self { doc })
+    }
+
+    /// The letters between two points of a page, one area per line.
+    pub fn select_text(&self, page: usize, from: Point, to: Point) -> Result<Vec<Corners>> {
+        edit::select_text(&self.doc, page, from, to)
     }
 
     pub fn summary(&self) -> Result<Summary> {

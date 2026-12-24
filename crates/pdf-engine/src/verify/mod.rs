@@ -13,6 +13,7 @@ use mupdf::pdf::PdfDocument;
 
 use crate::arrange::PagePick;
 use crate::document::open;
+use crate::edit::EditedPages;
 use crate::monitor::{Monitor, Step};
 use crate::{EngineError, Result};
 
@@ -54,6 +55,8 @@ pub struct VerifyOptions {
     pub fonts_repacked: bool,
     /// How the result was put together, when it is not simply all pages of all sources.
     pub picks: Option<Vec<PagePick>>,
+    /// What was edited: only these parts of a page may differ.
+    pub edited: EditedPages,
     /// PDFium library for the second renderer; skipped when absent.
     pub pdfium: Option<PathBuf>,
 }
@@ -90,7 +93,10 @@ pub fn verify(
     }
     let (checked, second) = std::thread::scope(|scope| {
         let second = scope.spawn(|| match &options.pdfium {
-            Some(library) => pdfium::compare(library, sources, result, &pairs, monitor).map(Some),
+            Some(library) => {
+                let job = pdfium::Job { sources, result, pairs: &pairs, edited: &options.edited };
+                pdfium::compare(library, &job, monitor).map(Some)
+            }
             None => Ok(None),
         });
         let job = Job { sources, result, pairs: &pairs, options, monitor };
@@ -165,7 +171,7 @@ impl Job<'_> {
 
     fn run_worker(&self, places: &Places, next: &AtomicUsize, done: &Outcomes) -> Result<()> {
         let merged = PdfDocument::from_bytes(self.result)?;
-        let checker = page::Checker::new(&merged, places, self.options.fonts_repacked);
+        let checker = page::Checker::new(&merged, places, self.options);
         let mut current: Option<(usize, PdfDocument)> = None;
         loop {
             let index = next.fetch_add(1, Ordering::Relaxed);

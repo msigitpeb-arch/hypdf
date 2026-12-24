@@ -34,8 +34,7 @@ fn limit_changes_scans_but_not_the_chart() {
     let options = VerifyOptions {
         changed_pages: result.changed_pages(),
         fonts_repacked: true,
-        picks: None,
-        pdfium: None,
+        ..Default::default()
     };
     let check = verify(&sources, &result.pdf, &options, &Monitor::silent()).unwrap();
     assert!(check.passed(), "{:?}", check.issues);
@@ -65,8 +64,7 @@ fn repeated_outlines_are_shared_without_visible_change() {
     let options = VerifyOptions {
         changed_pages: result.changed_pages(),
         fonts_repacked: true,
-        picks: None,
-        pdfium: None,
+        ..Default::default()
     };
     let check = verify(&sources, &result.pdf, &options, &Monitor::silent()).unwrap();
     assert!(check.passed(), "{:?}", check.issues);

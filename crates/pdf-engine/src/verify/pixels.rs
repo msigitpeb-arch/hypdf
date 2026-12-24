@@ -1,6 +1,26 @@
+use crate::edit::EditedPage;
+
 /// Limits for pages with re-encoded scans, in 0-255 colour steps.
 const MAX_SCAN_RMS: f32 = 10.0;
 const MAX_SCAN_SHIFT: f32 = 1.5;
+/// A see-through mark makes a renderer blend the whole page, which can round every colour.
+const BLEND_ROUNDING: u8 = 1;
+
+/// Paints over the edited parts of a drawn page, so that comparing it leaves them out.
+pub fn blank(pixels: &mut [u8], width: usize, height: usize, edited: &EditedPage, scale: f32) {
+    let row = pixels.len() / height.max(1);
+    let pixel = row / width.max(1);
+    let places = |from: f32, to: f32, most: usize| {
+        let (first, last) = ((from * scale).floor(), (to * scale).ceil());
+        (first.max(0.0) as usize).min(most)..(last.max(0.0) as usize).min(most)
+    };
+    for area in edited.text.iter().chain(&edited.marks) {
+        let columns = places(area.left, area.right, width);
+        for y in places(area.top, area.bottom, height) {
+            pixels[y * row + columns.start * pixel..y * row + columns.end * pixel].fill(0);
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Difference {
@@ -11,6 +31,15 @@ pub struct Difference {
 
 impl Difference {
     const DIFFERENT_SIZE: Self = Self { rms: f32::INFINITY, shift: f32::INFINITY };
+
+    /// Compares what is left of two drawings of an edited page after `blank`.
+    pub fn outside_edits(a: &[u8], b: &[u8]) -> Self {
+        let is_rounding = |(x, y): (&u8, &u8)| x.abs_diff(*y) <= BLEND_ROUNDING;
+        if a.len() == b.len() && a.iter().zip(b).all(is_rounding) {
+            return Self { rms: 0.0, shift: 0.0 };
+        }
+        Self::between(a, b)
+    }
 
     pub fn between(a: &[u8], b: &[u8]) -> Self {
         if a.len() != b.len() || a.is_empty() {

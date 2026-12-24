@@ -1,7 +1,7 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { open, save } from '@tauri-apps/plugin-dialog';
+import { ask, open, save } from '@tauri-apps/plugin-dialog';
 
 export interface OpenedFile {
   id: number;
@@ -34,11 +34,39 @@ export interface Part {
   picks: Pick[];
 }
 
+/** In points from the top left of the displayed page. */
+export type Point = [number, number];
+/** Top left, top right, bottom left and bottom right corner, as the text reads. */
+export type Corners = [Point, Point, Point, Point];
+export type Rgb = [number, number, number];
+export type Anchor = 'left' | 'centre' | 'right';
+
+export interface Bounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface TextLine {
+  text: string;
+  corners: Corners;
+}
+
+export type Change = { page: number } & (
+  | { kind: 'text'; line: number; text: string; anchor: Anchor }
+  | { kind: 'highlight' | 'underline' | 'strikeOut'; areas: Corners[]; colour: Rgb }
+  | { kind: 'rectangle'; area: Bounds; width: number; colour: Rgb }
+  | { kind: 'pen'; strokes: Point[][]; width: number; colour: Rgb }
+  | { kind: 'note'; area: Bounds; text: string; size: number; colour: Rgb }
+);
+
 export interface Report {
   files: { name: string; size: number }[];
   pages: number;
   secondCheck: boolean;
   changedPages: number;
+  editedPages: number;
   limitMet: boolean | null;
   result: number | null;
   worst: number[];
@@ -62,6 +90,14 @@ export const arrange = (picks: Pick[], path: string) => invoke<Report>('arrange'
 export const split = (parts: Part[], folder: string) => invoke<Report>('split', { parts, folder });
 export const compress = (options: CompressOptions, path: string) =>
   invoke<Report>('compress', { ...options, path });
+export const textLines = (file: number, page: number) =>
+  invoke<TextLine[]>('text_lines', { file, page });
+export const selectText = (file: number, page: number, from: Point, to: Point) =>
+  invoke<Corners[]>('select_text', { file, page, from, to });
+export const previewEdits = (file: number, page: number, side: number, changes: Change[]) =>
+  invoke<ArrayBuffer>('preview_edits', { file, page, side, changes });
+export const edit = (file: number, changes: Change[], path: string) =>
+  invoke<Report>('edit', { file, changes, path });
 export const cancel = () => invoke<void>('cancel');
 export const showResult = (inFolder: boolean) => invoke<void>('show_result', { inFolder });
 
@@ -90,6 +126,14 @@ export async function choosePdfs(multiple: boolean): Promise<string[]> {
   if (chosen === null) return [];
   return Array.isArray(chosen) ? chosen : [chosen];
 }
+
+export const askToDiscard = () =>
+  ask('Your changes to this PDF are not saved.', {
+    title: 'Leave without saving?',
+    kind: 'warning',
+    okLabel: 'Leave',
+    cancelLabel: 'Stay',
+  });
 
 export const chooseFolder = () => open({ directory: true, title: 'Save the files in' });
 

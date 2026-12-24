@@ -160,6 +160,34 @@ def outlines():
     save(doc, "outlines.pdf")
 
 
+EDITED_TEXT = b"""BT /helv 12 Tf 72 700 Td (Harga ) Tj (satuan) Tj 0 0 1 rg ( biru) Tj ET
+BT 0 g /helv 12 Tf 14 TL 72 660 Td [(Kolom) -4000 (100) -3000 (akhir)] TJ (Baris dua)' 3 1 (Baris tiga)" ET
+BT /Span <</ActualText (lain)>> BDC /helv 12 Tf 72 580 Td (tersembunyi) Tj EMC ET
+BT 3 Tr /helv 12 Tf 72 560 Td (tak terlihat) Tj ET
+"""
+
+
+def editable():
+    """Two pages share one content stream, one page is rotated and one has a subset font."""
+    doc = pymupdf.open()
+    page = doc.new_page(width=A4[0], height=A4[1])
+    page.insert_text((72, 100), "x")
+    shared = page.get_contents()[0]
+    doc.update_stream(shared, EDITED_TEXT)
+    source = page.xref
+    twin = doc.new_page(width=A4[0], height=A4[1])
+    doc.xref_copy(source, twin.xref)
+    turned = doc.new_page(width=A4[0], height=A4[1])
+    turned.insert_text((72, 100), "Halaman miring")
+    turned.set_rotation(90)
+    small = doc.new_page(width=A4[0], height=A4[1])
+    writer = pymupdf.TextWriter(small.rect)
+    writer.append((72, 100), "Nomor 2024", font=pymupdf.Font("tiro"), fontsize=14)
+    writer.write_text(small)
+    doc.subset_fonts()
+    save(doc, "editable.pdf")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     linked("links_a", (0, 0, 0))
@@ -175,6 +203,7 @@ def main():
     tagged_bookmark()
     scans()
     outlines()
+    editable()
     doc = pymupdf.open()
     doc.new_page().insert_text((72, 100), "rahasia")
     save(doc, "locked.pdf", encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="fixture", owner_pw="fixture-owner")

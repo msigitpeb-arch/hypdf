@@ -191,6 +191,7 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 
 | Tool | Icon |
 |---|---|
+| Edit PDF | `pencil-simple` |
 | Merge PDF | `browsers` |
 | Split PDF | `scissors` |
 | Compress PDF | `lightning` |
@@ -234,6 +235,13 @@ Click selects, Shift+click selects a range, Ctrl+A all, Delete removes, Ctrl+Z u
 Page background, 4px padding; active segment is accent with white text. For two or three
 modes; more use a select.
 
+### Page editor
+The page fills the width next to a 320px options column that stays in view: file, tools,
+colour and size, undo and redo, list of changes. Lines of text are buttons: `accent-line`
+border on hover and focus, an underline once edited. The field for new text opens under its
+line, and the page shows the new text while typing. Colours for marks: #ffd60a, #30b45a,
+#1f6feb, #d92d20 and #000000.
+
 ### Progress
 Replaces the primary button in place: step name, bar, "Page 120 of 404", Cancel. The rest of
 the window stays usable. No full-screen loader.
@@ -254,6 +262,7 @@ is saved and the result names the page and the problem.
 
 | Tool | Options |
 |---|---|
+| Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |
 | Split | Page range, pick pages, even or odd, every page, every N pages, bookmarks; one file or several |
 | Compress | "No changes" (default) or "Target size" with MB/KB; optional zip |

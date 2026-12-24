@@ -204,7 +204,7 @@ pub fn show_result(app: AppHandle, jobs: State<'_, Jobs>, in_folder: bool) -> Re
 }
 
 /// Runs one job at a time, away from the window's thread.
-async fn run(
+pub async fn run(
     app: AppHandle,
     work: impl FnOnce(&Job) -> Outcome + Send + 'static,
 ) -> Result<Report, String> {
@@ -252,7 +252,7 @@ impl Job {
         emit(&self.app, Progress { step, done, total });
     }
 
-    fn source(&self, file: usize) -> Result<PathBuf, String> {
+    pub fn source(&self, file: usize) -> Result<PathBuf, String> {
         self.app.state::<Files>().path(file).ok_or_else(|| "The file is not open.".to_string())
     }
 
@@ -289,7 +289,7 @@ impl Job {
     }
 
     /// Fails with an explanation if the result does not match its sources.
-    fn check_with(
+    pub fn check_with(
         &self,
         sources: &[PathBuf],
         pdf: &[u8],

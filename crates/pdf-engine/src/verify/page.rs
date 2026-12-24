@@ -7,7 +7,9 @@ use mupdf::text_page::TextPageFlags;
 use mupdf::{Colorspace, Context, Matrix};
 
 use super::pairs::{PagePair, Places};
-use super::{Check, Difference};
+use super::pixels::blank;
+use super::{Check, Difference, VerifyOptions};
+use crate::edit::{Area, EditedPage};
 use crate::object::{get, items};
 use crate::Result;
 
@@ -24,15 +26,15 @@ pub struct Outcome {
 pub struct Checker<'a> {
     merged: &'a PdfDocument,
     places: &'a Places,
-    fonts_repacked: bool,
+    options: &'a VerifyOptions,
 }
 
 impl<'a> Checker<'a> {
-    pub fn new(merged: &'a PdfDocument, places: &'a Places, fonts_repacked: bool) -> Self {
+    pub fn new(merged: &'a PdfDocument, places: &'a Places, options: &'a VerifyOptions) -> Self {
         // Both sides are drawn without colour management so that a document-wide output
         // profile, which a merged file cannot keep per source, does not hide real changes.
         Context::get().disable_icc();
-        Self { merged, places, fonts_repacked }
+        Self { merged, places, options }
     }
 
     pub fn compare(&self, source: &PdfDocument, pair: PagePair) -> Result<Outcome> {
@@ -50,6 +52,7 @@ impl<'a> Checker<'a> {
     fn compare_shown(&self, source: &PdfDocument, pair: PagePair) -> Result<Outcome> {
         let before = source.load_pdf_page(pair.page as i32)?;
         let after = self.merged.load_pdf_page(pair.result as i32)?;
+        let edited = self.options.edited.get(&pair.result);
         let mut failed = Vec::new();
         let mut expect = |check, same: bool| {
             if !same {
@@ -57,27 +60,62 @@ impl<'a> Checker<'a> {
             }
         };
         expect(Check::PageSize, geometry(&before)? == geometry(&after)?);
-        expect(Check::Text, text(&before)? == text(&after)?);
+        let same_text = match edited {
+            Some(edited) => {
+                text_outside(&before, &edited.text)? == text_outside(&after, &edited.text)?
+            }
+            None => text(&before)? == text(&after)?,
+        };
+        expect(Check::Text, same_text);
         expect(
             Check::Links,
             self.links(&before, |page| self.places.of(pair.file, page))?
                 == self.links(&after, Some)?,
         );
         expect(Check::Fonts, self.fonts(&before)? == self.fonts(&after)?);
-        expect(Check::Annotations, annotations(&before)? == annotations(&after)?);
-        let difference = Difference::between(&render(&before)?, &render(&after)?);
+        let (old, mut new) = (annotations(&before)?, annotations(&after)?);
+        if edited.is_some() {
+            new.truncate(old.len());
+        }
+        expect(Check::Annotations, old == new);
+        let (old, new) = (render(&before, edited)?, render(&after, edited)?);
+        let difference = match edited {
+            Some(_) => Difference::outside_edits(&old, &new),
+            None => Difference::between(&old, &new),
+        };
         Ok(Outcome { failed, difference })
     }
 }
 
-fn render(page: &PdfPage) -> Result<Vec<u8>> {
+fn render(page: &PdfPage, edited: Option<&EditedPage>) -> Result<Vec<u8>> {
     let matrix = Matrix::new_scale(SCALE, SCALE);
     let pixmap = page.to_pixmap(&matrix, &Colorspace::device_rgb(), false, true)?;
-    Ok(pixmap.samples().to_vec())
+    let mut pixels = pixmap.samples().to_vec();
+    if let Some(edited) = edited {
+        blank(&mut pixels, pixmap.width() as usize, pixmap.height() as usize, edited, SCALE);
+    }
+    Ok(pixels)
 }
 
-/// Every character with its place in hundredths of a point.
-fn text(page: &PdfPage) -> Result<Vec<(Option<char>, i32, i32)>> {
+/// The letters outside the edited areas, in an order that does not depend on the edits.
+fn text_outside(page: &PdfPage, areas: &[Area]) -> Result<Vec<PlacedLetter>> {
+    let hundredths = |v: f32| (v * 100.0) as i32;
+    let is_inside = |x: i32, y: i32| {
+        areas.iter().any(|a| {
+            (hundredths(a.left)..=hundredths(a.right)).contains(&x)
+                && (hundredths(a.top)..=hundredths(a.bottom)).contains(&y)
+        })
+    };
+    let mut letters = text(page)?;
+    letters.retain(|(letter, x, y)| !letter.is_some_and(char::is_whitespace) && !is_inside(*x, *y));
+    letters.sort_unstable();
+    Ok(letters)
+}
+
+/// A character with its place in hundredths of a point.
+type PlacedLetter = (Option<char>, i32, i32);
+
+fn text(page: &PdfPage) -> Result<Vec<PlacedLetter>> {
     let text = page.to_text_page(TextPageFlags::empty())?;
     let hundredths = |v: f32| (v * 100.0).round() as i32;
     let mut characters = Vec::new();
@@ -153,7 +191,7 @@ impl Checker<'_> {
                 Some(name) if name.is_name()? => name.as_name()?,
                 _ => Vec::new(),
             };
-            found.insert(if self.fonts_repacked {
+            found.insert(if self.options.fonts_repacked {
                 (without_subset_tag(&name).to_vec(), 0)
             } else {
                 (name, font_program(&font)?)

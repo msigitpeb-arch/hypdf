@@ -1,4 +1,4 @@
-export type ToolId = 'merge' | 'split' | 'extract' | 'delete' | 'organize' | 'compress' | 'crop';
+export type ToolId = 'merge' | 'split' | 'extract' | 'delete' | 'organize' | 'compress' | 'crop' | 'edit';
 
 export interface Tool {
   id: ToolId;
@@ -11,6 +11,18 @@ export interface Tool {
 }
 
 export const CATEGORIES: { name: string; tools: Tool[] }[] = [
+  {
+    name: 'Edit',
+    tools: [
+      {
+        id: 'edit',
+        name: 'Edit PDF',
+        icon: 'pencil-simple',
+        summary: 'Change text, highlight and draw',
+        description: 'Change text in its own font, add text, highlight and draw.',
+      },
+    ],
+  },
   {
     name: 'Organize pages',
     tools: [

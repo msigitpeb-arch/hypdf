@@ -1,0 +1,166 @@
+use std::path::PathBuf;
+
+use pdf_engine::edit::{self, Anchor, Area, Change, Corners, Mark, Point, Replacement, Shape};
+use pdf_engine::merge::Warning;
+use pdf_engine::output;
+use pdf_engine::preview::Preview;
+use pdf_engine::verify::VerifyOptions;
+use serde::{Deserialize, Serialize};
+use tauri::ipc::Response;
+use tauri::{AppHandle, Manager};
+
+use crate::files::Files;
+use crate::jobs::{self, file_name, message};
+use crate::outcome::{Report, SavedFile};
+
+const MAX_SIDE: u32 = 2400;
+
+#[derive(Serialize)]
+pub struct TextLine {
+    text: String,
+    corners: [(f64, f64); 4],
+}
+
+#[derive(Deserialize)]
+pub struct PageChange {
+    page: usize,
+    #[serde(flatten)]
+    kind: Kind,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum Kind {
+    Text { line: usize, text: String, anchor: Side },
+    Highlight { areas: Vec<Corners>, colour: [f32; 3] },
+    Underline { areas: Vec<Corners>, colour: [f32; 3] },
+    StrikeOut { areas: Vec<Corners>, colour: [f32; 3] },
+    Rectangle { area: Bounds, width: f32, colour: [f32; 3] },
+    Pen { strokes: Vec<Vec<Point>>, width: f32, colour: [f32; 3] },
+    Note { area: Bounds, text: String, size: f32, colour: [f32; 3] },
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Side {
+    Left,
+    Centre,
+    Right,
+}
+
+#[derive(Deserialize)]
+struct Bounds {
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+}
+
+impl From<Bounds> for Area {
+    fn from(b: Bounds) -> Self {
+        Self { left: b.left, top: b.top, right: b.right, bottom: b.bottom }
+    }
+}
+
+impl From<Kind> for Change {
+    fn from(kind: Kind) -> Self {
+        let (shape, colour) = match kind {
+            Kind::Text { line, text, anchor } => {
+                let anchor = match anchor {
+                    Side::Left => Anchor::Left,
+                    Side::Centre => Anchor::Centre,
+                    Side::Right => Anchor::Right,
+                };
+                return Self::Text(Replacement { line, text, anchor });
+            }
+            Kind::Highlight { areas, colour } => (Shape::Highlight(areas), colour),
+            Kind::Underline { areas, colour } => (Shape::Underline(areas), colour),
+            Kind::StrikeOut { areas, colour } => (Shape::StrikeOut(areas), colour),
+            Kind::Rectangle { area, width, colour } => {
+                (Shape::Rectangle { area: area.into(), width }, colour)
+            }
+            Kind::Pen { strokes, width, colour } => (Shape::Pen { strokes, width }, colour),
+            Kind::Note { area, text, size, colour } => {
+                (Shape::Text { area: area.into(), text, size }, colour)
+            }
+        };
+        Self::Mark(Mark { shape, colour })
+    }
+}
+
+fn to_engine(changes: Vec<PageChange>) -> Vec<(usize, Change)> {
+    changes.into_iter().map(|change| (change.page, change.kind.into())).collect()
+}
+
+/// Reads the file away from the window's thread and answers from it.
+async fn with_file<T: Send + 'static>(
+    app: AppHandle,
+    file: usize,
+    work: impl FnOnce(&[u8]) -> pdf_engine::Result<T> + Send + 'static,
+) -> Result<T, String> {
+    let path = app.state::<Files>().path(file).ok_or("The file is not open.")?;
+    let read = move || {
+        let pdf = std::fs::read(path).map_err(|e| message(e.into()))?;
+        work(&pdf).map_err(message)
+    };
+    tauri::async_runtime::spawn_blocking(read).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn text_lines(app: AppHandle, file: usize, page: usize) -> Result<Vec<TextLine>, String> {
+    let lines = with_file(app, file, move |pdf| edit::text_lines(pdf, page)).await?;
+    Ok(lines.into_iter().map(|line| TextLine { text: line.text, corners: line.corners }).collect())
+}
+
+#[tauri::command]
+pub async fn select_text(
+    app: AppHandle,
+    file: usize,
+    page: usize,
+    from: Point,
+    to: Point,
+) -> Result<Vec<Corners>, String> {
+    with_file(app, file, move |pdf| Preview::from_bytes(pdf)?.select_text(page, from, to)).await
+}
+
+/// The page with changes that are not saved yet, as a JPEG.
+#[tauri::command]
+pub async fn preview_edits(
+    app: AppHandle,
+    file: usize,
+    page: usize,
+    side: u32,
+    changes: Vec<PageChange>,
+) -> Result<Response, String> {
+    let changes = to_engine(changes);
+    let draw = move |pdf: &[u8]| {
+        Preview::with_changes(pdf, &changes)?.page_image(page, side.clamp(1, MAX_SIDE))
+    };
+    Ok(Response::new(with_file(app, file, draw).await?))
+}
+
+#[tauri::command]
+pub async fn edit(
+    app: AppHandle,
+    file: usize,
+    changes: Vec<PageChange>,
+    path: PathBuf,
+) -> Result<Report, String> {
+    jobs::run(app, move |job| {
+        job.progress("combine", 0, 0);
+        let source = job.source(file)?;
+        let original = std::fs::read(&source).map_err(|e| message(e.into()))?;
+        let result = edit::edit(&original, &to_engine(changes)).map_err(message)?;
+        let mut report = Report { edited_pages: result.pages.len(), ..Default::default() };
+        if result.was_signed {
+            report.add_losses(&[Warning::SignatureInvalidated(source.clone())]);
+        }
+        let sources = [source];
+        let options = VerifyOptions { edited: result.pages, ..Default::default() };
+        report.add_check(&job.check_with(&sources, &result.pdf, options, &job.monitor)?);
+        output::save(&path, &result.pdf, &sources).map_err(message)?;
+        report.files.push(SavedFile { name: file_name(&path), size: result.pdf.len() });
+        Ok((report, vec![path]))
+    })
+    .await
+}

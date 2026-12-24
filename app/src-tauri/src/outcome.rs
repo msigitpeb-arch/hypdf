@@ -16,6 +16,7 @@ pub struct Report {
     pub pages: usize,
     pub second_check: bool,
     pub changed_pages: usize,
+    pub edited_pages: usize,
     pub limit_met: Option<bool>,
     /// Number for asking for images of the worst areas.
     pub result: Option<usize>,

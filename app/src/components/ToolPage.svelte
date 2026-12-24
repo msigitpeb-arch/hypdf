@@ -16,11 +16,13 @@
     note?: string;
     limit?: string;
     restart: () => void;
+    /** Asks before unsaved work is lost; `false` stays on the page. */
+    mayLeave?: () => Promise<boolean>;
     children: Snippet;
     /** The primary button and what belongs next to it. */
     action?: Snippet;
   }
-  let { tool, job, wide = false, note, limit, restart, children, action }: Props = $props();
+  let { tool, job, wide = false, note, limit, restart, mayLeave, children, action }: Props = $props();
 
   const showWide = $derived(wide && !job.report);
   let page = $state<HTMLElement>();
@@ -30,7 +32,8 @@
     if (job.report) scrollTo(0, 0);
   });
 
-  function goBack() {
+  async function goBack() {
+    if (!job.report && mayLeave && !(await mayLeave())) return;
     if (job.running) job.cancel();
     leave();
   }

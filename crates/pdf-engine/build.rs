@@ -4,8 +4,11 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    println!("cargo:rerun-if-changed=native/rewrite.c");
-    cc::Build::new().file("native/rewrite.c").include(mupdf_headers()).compile("pdf_engine_native");
+    println!("cargo:rerun-if-changed=native");
+    cc::Build::new()
+        .files(["native/rewrite.c", "native/fonts.c"])
+        .include(mupdf_headers())
+        .compile("pdf_engine_native");
 }
 
 /// `mupdf-sys` does not tell dependents where its headers are, so ask cargo.
