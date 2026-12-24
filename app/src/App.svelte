@@ -1,6 +1,7 @@
 <script lang="ts">
   import AppHeader from './components/AppHeader.svelte';
   import Home from './components/Home.svelte';
+  import UpdateCard from './components/UpdateCard.svelte';
   import { route } from './lib/route.svelte';
   import Compress from './tools/Compress.svelte';
   import Crop from './tools/Crop.svelte';
@@ -46,6 +47,7 @@
     <Home />
   {/if}
 </main>
+<UpdateCard />
 
 <style>
   main {
