@@ -72,8 +72,8 @@ impl Preview {
 
     /// The page as a JPEG that fits a square of `side` pixels.
     pub fn page_image(&self, page: usize, side: u32) -> Result<Vec<u8>> {
-        let bounds = self.load(page)?.bounds()?;
-        let longest = bounds.width().max(bounds.height()).max(1.0);
+        let (width, height) = self.page_size(page)?;
+        let longest = width.max(height).max(1.0);
         encode(&self.draw(page, side as f32 / longest)?)
     }
 
@@ -96,7 +96,12 @@ impl Preview {
         Ok(self.doc.load_pdf_page(number)?)
     }
 
-    fn draw(&self, page: usize, scale: f32) -> Result<RgbImage> {
+    pub(crate) fn page_size(&self, page: usize) -> Result<(f32, f32)> {
+        let bounds = self.load(page)?.bounds()?;
+        Ok((bounds.width(), bounds.height()))
+    }
+
+    pub(crate) fn draw(&self, page: usize, scale: f32) -> Result<RgbImage> {
         let matrix = Matrix::new_scale(scale, scale);
         let pixmap = self.load(page)?.to_pixmap(&matrix, &Colorspace::device_rgb(), false, true)?;
         RgbImage::from_raw(pixmap.width(), pixmap.height(), pixmap.samples().to_vec())

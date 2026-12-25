@@ -68,6 +68,8 @@ export type Change = { page: number } & (
 export interface Report {
   files: { name: string; size: number }[];
   pages: number;
+  /** Pages saved as images. */
+  images: number;
   secondCheck: boolean;
   changedPages: number;
   editedPages: number;
@@ -83,7 +85,7 @@ export interface Report {
 }
 
 export interface Progress {
-  step: 'combine' | 'compress' | 'fit' | 'check';
+  step: 'combine' | 'compress' | 'fit' | 'check' | 'draw';
   done: number;
   total: number;
   /** Which of several files is being made, counted from 1. */
@@ -105,6 +107,17 @@ export interface CompressOptions {
   file: number;
   compression: Compression;
   zip: boolean;
+}
+
+export type ImageFormat = 'jpg' | 'png';
+
+export interface ImageExport {
+  file: number;
+  pages: number[];
+  /** Without extension. Empty if the path is the only image. */
+  names: string[];
+  format: ImageFormat;
+  dpi: number;
 }
 
 export type Paper = 'a4' | 'letter' | 'image';
@@ -136,6 +149,8 @@ export const imagesToPdf = (
   const images = items.map(({ file, rotate }) => ({ file, rotate }));
   return invoke<Report>('images_to_pdf', { images, paper, margin, path });
 };
+export const exportImages = (images: ImageExport, path: string) =>
+  invoke<Report>('export_images', { images, path });
 export interface NewVersion {
   version: string;
   /** What changed, in Markdown. */
@@ -194,7 +209,7 @@ export const chooseFolder = () => open({ directory: true, title: 'Save the files
 export const chooseFor = (target: Order['target'], name: string) =>
   target === 'folder' ? chooseFolder() : chooseTarget(name, target === 'zip' ? 'zip' : 'pdf');
 
-export function chooseTarget(name: string, extension: 'pdf' | 'zip' = 'pdf') {
+export function chooseTarget(name: string, extension: 'pdf' | 'zip' | ImageFormat = 'pdf') {
   const filters = [{ name: extension.toUpperCase(), extensions: [extension] }];
   return save({ defaultPath: `${name}.${extension}`, filters });
 }

@@ -120,6 +120,7 @@ pub async fn run(
             Step::Compress => "compress",
             Step::Fit => "fit",
             Step::Check => "check",
+            Step::Draw => "draw",
         };
         emit(&window, &shown, (step, done, total));
     }));

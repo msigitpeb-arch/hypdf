@@ -12,12 +12,10 @@ cc = "1"
 
 [dependencies]
 flate2 = "1"
-image = { version = "0.25", default-features = false, features = ["jpeg"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 libdeflater = "1"
 mupdf = { version = "0.8", default-features = false, features = ["base14-fonts", "img"] }
 openjp2 = { version = "0.7", default-features = false, features = ["image", "simd"] }
 pdfium-render = { version = "0.9", default-features = false, features = ["pdfium_7881", "thread_safe"] }
+png = "0.18"
 rayon = "1"
-
-[dev-dependencies]
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

@@ -198,6 +198,7 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 | Edit PDF | `pencil-simple` |
 | Sign PDF | `signature` |
 | JPG to PDF | `image` |
+| PDF to JPG | `file-jpg` |
 | Merge PDF | `browsers` |
 | Split PDF | `scissors` |
 | Compress PDF | `lightning` |
@@ -304,6 +305,7 @@ only from the header.
 |---|---|
 | Sign | Draw, type or image; black or blue; copy to every page |
 | JPG to PDF | Order and rotate; A4, Letter or same as image; margin none, small or large |
+| PDF to JPG | All or chosen pages; JPG or PNG; 96, 150 or 300 DPI |
 | Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |
 | Split | Page range, pick pages, even or odd, every page, every N pages, bookmarks; one file or several |

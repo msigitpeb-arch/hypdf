@@ -14,6 +14,8 @@ const NAMED_PAGES: usize = 5;
 pub struct Report {
     pub files: Vec<SavedFile>,
     pub pages: usize,
+    /// Pages saved as images.
+    pub images: usize,
     pub second_check: bool,
     pub changed_pages: usize,
     pub edited_pages: usize,

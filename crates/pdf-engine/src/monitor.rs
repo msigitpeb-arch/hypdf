@@ -9,6 +9,7 @@ pub enum Step {
     /// Rebuilding the file to settle the best quality; the number of attempts is not known.
     Fit,
     Check,
+    Draw,
 }
 
 type Listener = Box<dyn Fn(Step, usize, usize) + Send + Sync>;

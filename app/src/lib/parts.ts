@@ -44,6 +44,12 @@ export function oddAndEven(file: OpenedFile): PagePart[] {
   return halves.filter(([, half]) => half.length > 0).map(([label, half]) => part(file, label, half));
 }
 
+/** One name for each page, with zeros in front so that files sort in page order. */
+export function pageNames(file: OpenedFile, pages: number[]): string[] {
+  const digits = String(file.pages.length).length;
+  return pages.map((page) => `${baseName(file.name)} page ${String(page + 1).padStart(digits, '0')}`);
+}
+
 /** One file per top-level bookmark; pages before the first one form a file of their own. */
 export function byBookmarks(file: OpenedFile): PagePart[] {
   const pages = allPages(file);
