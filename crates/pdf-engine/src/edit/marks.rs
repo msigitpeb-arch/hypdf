@@ -7,7 +7,7 @@ use crate::{EngineError, Result};
 
 const HIGHLIGHT_OPACITY: f32 = 0.5;
 const FONT: &str = "Helv";
-const FONT_FILE: &str = "Helvetica";
+pub const FONT_FILE: &str = "Helvetica";
 
 /// Something drawn on top of a page. Positions are in points from the top left of the
 /// displayed page.
@@ -59,7 +59,7 @@ pub fn draw(doc: &PdfDocument, page: usize, mark: &Mark) -> Result<Area> {
 }
 
 /// MuPDF leaves out letters its standard font lacks without saying so.
-fn expect_letters(text: &str) -> Result<()> {
+pub fn expect_letters(text: &str) -> Result<()> {
     let font = Font::new(FONT_FILE)?;
     let mut missing = String::new();
     for letter in text.chars().filter(|l| !l.is_whitespace()) {

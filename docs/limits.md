@@ -30,6 +30,9 @@
   about others. The file name and size stay visible. A lost password cannot be recovered.
 - Protecting or unlocking a PDF invalidates its digital signatures. Files locked with a
   certificate instead of a password cannot be unlocked.
+- Page numbers, headers and footers use Helvetica, in Latin, Greek and Cyrillic letters. They
+  become part of the page and are not moved aside for text that is already there; the result
+  names the pages where that happens. To take them off again, keep the original.
 - Compressing re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.

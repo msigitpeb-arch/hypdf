@@ -3,7 +3,7 @@ import type { Margins } from './engine';
 export const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 export type Side = (typeof SIDES)[number];
 
-const POINTS_PER_MM = 72 / 25.4;
+export const POINTS_PER_MM = 72 / 25.4;
 /** Smallest page side a crop may leave, in millimetres. */
 const MIN_SIDE = 5;
 

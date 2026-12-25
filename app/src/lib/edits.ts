@@ -88,6 +88,8 @@ export function describe(change: Change): string {
       return 'Pen';
     case 'picture':
       return 'Signature';
+    case 'running':
+      return change.text;
   }
 }
 

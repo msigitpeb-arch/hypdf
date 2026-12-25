@@ -63,6 +63,14 @@ export type Change = { page: number } & (
   | { kind: 'pen'; strokes: Point[][]; width: number; colour: Rgb }
   | { kind: 'note'; area: Bounds; text: string; size: number; colour: Rgb }
   | { kind: 'picture'; area: Bounds; picture: number }
+  | {
+      kind: 'running';
+      edge: 'top' | 'bottom';
+      anchor: Anchor;
+      text: string;
+      size: number;
+      distance: number;
+    }
 );
 
 export interface Report {
@@ -73,6 +81,8 @@ export interface Report {
   secondCheck: boolean;
   changedPages: number;
   editedPages: number;
+  /** Zero-based pages where a header, footer or number is on top of something. */
+  covered: number[];
   limitMet: boolean | null;
   /** Bytes of text, fonts, charts and logos in a file that misses the limit. */
   kept: number;

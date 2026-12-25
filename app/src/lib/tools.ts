@@ -8,6 +8,8 @@ export type ToolId =
   | 'crop'
   | 'edit'
   | 'sign'
+  | 'numbers'
+  | 'header'
   | 'images'
   | 'export'
   | 'protect'
@@ -54,6 +56,20 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
         icon: 'signature',
         summary: 'Draw, type or upload a signature',
         description: 'Place your signature on the page. It is a picture, not a digital certificate.',
+      },
+      {
+        id: 'numbers',
+        name: 'Page Numbers',
+        icon: 'hash',
+        summary: 'Number all pages or only some',
+        description: 'Number the pages at the top or bottom. Everything else on them stays as it is.',
+      },
+      {
+        id: 'header',
+        name: 'Header & Footer',
+        icon: 'align-top',
+        summary: 'Add the same text to every page',
+        description: 'Add text to the top and bottom of the pages, with the page number if you like.',
       },
     ],
   },

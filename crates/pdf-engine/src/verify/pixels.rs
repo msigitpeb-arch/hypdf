@@ -1,4 +1,6 @@
-use crate::edit::EditedPage;
+use std::ops::Range;
+
+use crate::edit::{Area, EditedPage};
 
 /// Limits for pages with re-encoded scans, in 0-255 colour steps.
 #[derive(Debug, Clone, Copy)]
@@ -17,18 +19,38 @@ pub const BLEND_ROUNDING: u8 = 1;
 
 /// Paints over the edited parts of a drawn page, so that comparing it leaves them out.
 pub fn blank(pixels: &mut [u8], width: usize, height: usize, edited: &EditedPage, scale: f32) {
-    let row = pixels.len() / height.max(1);
+    for area in edited.text.iter().chain(&edited.marks) {
+        for row in rows(pixels.len(), (width, height), area, scale) {
+            pixels[row].fill(0);
+        }
+    }
+}
+
+/// Whether an area of a drawn page has one colour, so that nothing is there.
+pub fn is_plain(pixels: &[u8], size: (usize, usize), area: &Area, scale: f32) -> bool {
+    let pixel = pixels.len() / (size.0 * size.1).max(1);
+    let mut colours = rows(pixels.len(), size, area, scale)
+        .flat_map(|row| pixels[row].chunks_exact(pixel.max(1)));
+    let first = colours.next();
+    colours.all(|colour| Some(colour) == first)
+}
+
+/// Where the lines of an area are in the pixels of a page.
+fn rows(
+    length: usize,
+    (width, height): (usize, usize),
+    area: &Area,
+    scale: f32,
+) -> impl Iterator<Item = Range<usize>> {
+    let row = length / height.max(1);
     let pixel = row / width.max(1);
     let places = |from: f32, to: f32, most: usize| {
         let (first, last) = ((from * scale).floor(), (to * scale).ceil());
         (first.max(0.0) as usize).min(most)..(last.max(0.0) as usize).min(most)
     };
-    for area in edited.text.iter().chain(&edited.marks) {
-        let columns = places(area.left, area.right, width);
-        for y in places(area.top, area.bottom, height) {
-            pixels[y * row + columns.start * pixel..y * row + columns.end * pixel].fill(0);
-        }
-    }
+    let columns = places(area.left, area.right, width);
+    places(area.top, area.bottom, height)
+        .map(move |y| y * row + columns.start * pixel..y * row + columns.end * pixel)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
