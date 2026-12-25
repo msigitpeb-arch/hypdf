@@ -17,16 +17,19 @@ window() {
   echo "Window after $((SECONDS - start)) s"
 }
 shot() { sleep "${2:-2}"; import -window root "screens/$1.png"; }
+pdf="$PWD/crates/pdf-engine/tests/fixtures/mixed_pages.pdf"
+open_in() {
+  xdotool key ctrl+k; xdotool type "$1"; xdotool key Return; shot "$1-tool"
+  xdotool key Tab Tab Return; shot "$1-dialog"
+  # The first key opens the address field, which would lose keys typed at once.
+  xdotool type /; sleep 1; xdotool type --delay 40 "${pdf#/}"; sleep 1; xdotool key Return; shot "$1-pages" 4
+}
 
 hyper-pdf > screens/app.log 2>&1 &
 app=$!
 window
 shot home 5
-xdotool key ctrl+k; xdotool type multi; xdotool key Return; shot tool
-xdotool key Tab Tab Return; shot dialog
-pdf="$PWD/crates/pdf-engine/tests/fixtures/mixed_pages.pdf"
-# The first key opens the address field, which would lose keys typed at once.
-xdotool type /; sleep 1; xdotool type --delay 40 "${pdf#/}"; sleep 1; xdotool key Return; shot pages 4
+open_in multi
 mkdir -p /tmp/saved
 xdotool mousemove 1130 691 click 1; shot save
 xdotool type --delay 40 /tmp/saved/out; sleep 1; xdotool key Return
@@ -34,6 +37,16 @@ xdotool type --delay 40 /tmp/saved/out; sleep 1; xdotool key Return
 for _ in $(seq 30); do [[ -n "$(ls /tmp/saved/*.pdf 2>/dev/null)" ]] && break; sleep 2; done
 sleep 3; shot saved 0
 target/release/pdf-tools verify -r /tmp/saved/*.pdf "$pdf"
+kill -0 "$app" && kill "$app"; wait "$app" || true
+
+hyper-pdf > screens/sign.log 2>&1 &
+app=$!
+window
+sleep 5; open_in sign
+id=$(xdotool search --onlyvisible --name 'Hyper PDF' | head -1)
+xdotool mousemove --window "$id" 943 339 click 1; sleep 1
+xdotool mousemove --window "$id" 1001 423 click 1; xdotool type --delay 40 'Budi Santoso'; shot sign-styles
+xdotool key Return; shot sign-placed
 kill -0 "$app" && kill "$app"; wait "$app" || true
 
 chmod +x target/dist/bundle/appimage/*.AppImage

@@ -40,8 +40,10 @@ export function drawn(strokes: Point[][], [width, height]: Point, colour: string
   return finish(context);
 }
 
-export function typed(text: string, font: string, colour: string) {
+export async function typed(text: string, font: string, colour: string) {
   const style = `${FONT_SIZE}px ${font}`;
+  // A canvas does not wait for fonts and would draw with another one.
+  await document.fonts.load(style, text);
   const ruler = canvas(1, 1);
   ruler.font = style;
   const width = ruler.measureText(text).width + FONT_SIZE;

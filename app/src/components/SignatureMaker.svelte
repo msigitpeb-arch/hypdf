@@ -1,4 +1,10 @@
 <script lang="ts">
+  import '@fontsource/marck-script/latin-400.css';
+  import '@fontsource/marck-script/latin-ext-400.css';
+  import '@fontsource/caveat/latin-400.css';
+  import '@fontsource/caveat/latin-ext-400.css';
+  import '@fontsource/allura/latin-400.css';
+  import '@fontsource/allura/latin-ext-400.css';
   import type { Point } from '../lib/engine';
   import { drawn, typed, uploaded } from '../lib/ink';
   import type { Signature } from '../lib/sign';
@@ -15,11 +21,7 @@
 
   const WAYS = [['draw', 'Draw'], ['type', 'Type'], ['image', 'Image']] as const;
   const INKS = [['Black', '#000000'], ['Blue', '#1b3fa8']] as const;
-  const FONTS = [
-    "'Segoe Script', 'Snell Roundhand', cursive",
-    "'Ink Free', 'Bradley Hand', cursive",
-    "'Segoe Print', 'Apple Chancery', cursive",
-  ];
+  const FONTS = ["'Marck Script', cursive", 'Caveat, cursive', 'Allura, cursive'];
   const PAD: Point = [312, 150];
   const LINE = 2.5;
 

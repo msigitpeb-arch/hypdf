@@ -7,4 +7,6 @@ Other bundled parts:
 - Tauri: MIT or Apache-2.0
 - Svelte: MIT (Svelte-MIT.txt)
 - DM Sans font: SIL Open Font License 1.1 (DM-Sans-OFL.txt)
+- Marck Script, Caveat and Allura fonts: SIL Open Font License 1.1 (Marck-Script-OFL.txt,
+  Caveat-OFL.txt, Allura-OFL.txt)
 - Phosphor Icons: MIT (Phosphor-Icons-MIT.txt)
