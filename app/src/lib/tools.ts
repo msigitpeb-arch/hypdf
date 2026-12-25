@@ -10,6 +10,8 @@ export type ToolId =
   | 'sign'
   | 'images'
   | 'export'
+  | 'protect'
+  | 'unlock'
   | 'multi'
   | 'workflow';
 
@@ -142,6 +144,25 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
         icon: 'crop',
         summary: 'Trim the page margins',
         description: 'Trim the margins. The content outside the frame is hidden, not erased.',
+      },
+    ],
+  },
+  {
+    name: 'Password',
+    tools: [
+      {
+        id: 'protect',
+        name: 'Protect PDF',
+        icon: 'lock-simple',
+        summary: 'Set a password to open a PDF',
+        description: 'Save a copy that opens only with your password. The original stays as it is.',
+      },
+      {
+        id: 'unlock',
+        name: 'Unlock PDF',
+        icon: 'lock-simple-open',
+        summary: 'Remove a password you know',
+        description: 'Save a copy that opens without a password. The original stays locked.',
       },
     ],
   },

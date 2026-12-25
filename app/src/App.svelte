@@ -10,6 +10,7 @@
   import Merge from './tools/Merge.svelte';
   import Organize from './tools/Organize.svelte';
   import MultiTool from './tools/MultiTool.svelte';
+  import Password from './tools/Password.svelte';
   import PdfToImages from './tools/PdfToImages.svelte';
   import PickPages from './tools/PickPages.svelte';
   import Sign from './tools/Sign.svelte';
@@ -42,6 +43,8 @@
     <Images />
   {:else if route.tool === 'export'}
     <PdfToImages />
+  {:else if route.tool === 'protect' || route.tool === 'unlock'}
+    <Password mode={route.tool} />
   {:else if route.tool === 'multi'}
     <MultiTool />
   {:else if route.tool === 'workflow'}

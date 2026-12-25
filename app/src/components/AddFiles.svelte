@@ -6,17 +6,32 @@
     multiple?: boolean;
     /** JPG and PNG instead of PDF. */
     images?: boolean;
+    /** Only PDFs that need a password. */
+    locked?: boolean;
     /** A small button instead of the large drop area. Dropping works anywhere either way. */
     compact?: boolean;
     disabled?: boolean;
     add: (files: OpenedFile[]) => void;
   }
-  let { multiple = false, images = false, compact = false, disabled = false, add }: Props = $props();
+  let {
+    multiple = false,
+    images = false,
+    locked = false,
+    compact = false,
+    disabled = false,
+    add,
+  }: Props = $props();
 
   const REASONS = {
-    locked: 'is locked. Remove its password, then add it again.',
+    locked: 'is locked. Remove its password with Unlock PDF, then add it again.',
     unreadable: 'is damaged or not a PDF.',
   };
+
+  function refusal({ name, problem }: OpenedFile): string {
+    if (locked && problem === 'locked') return '';
+    if (locked && !problem) return `${name} opens without a password already.`;
+    return problem ? `${name} ${REASONS[problem]}` : '';
+  }
 
   let over = $state(false);
   let loading = $state(false);
@@ -32,9 +47,8 @@
     loading = true;
     try {
       const files = await openFiles(paths, images);
-      const refused = multiple ? undefined : files.find((file) => file.problem);
-      if (refused?.problem) error = `${refused.name} ${REASONS[refused.problem]}`;
-      else add(files);
+      if (!multiple) error = files.map(refusal).join('');
+      if (!error) add(files);
     } catch (reason) {
       error = String(reason);
     } finally {

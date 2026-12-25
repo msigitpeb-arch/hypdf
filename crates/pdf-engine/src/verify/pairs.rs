@@ -5,7 +5,7 @@ use mupdf::pdf::PdfDocument;
 
 use super::{bookmarks, Check, Issue, VerifyOptions, VerifyReport};
 use crate::arrange::{PageEdit, PagePick};
-use crate::document::open;
+use crate::document::{authenticate, open_with};
 use crate::object::get;
 use crate::Result;
 
@@ -44,12 +44,14 @@ pub fn match_pages(
     options: &VerifyOptions,
     report: &mut VerifyReport,
 ) -> Result<Vec<PagePair>> {
-    let merged = PdfDocument::from_bytes(result)?;
+    let password = options.password.as_deref();
+    let mut merged = PdfDocument::from_bytes(result)?;
+    authenticate(&mut merged, password)?;
     let mut starts = Vec::with_capacity(sources.len());
     let picks = options.picks.as_deref();
     let pairs = match picks {
         Some(picks) => from_picks(picks, &options.blanks),
-        None => whole_files(sources, &mut starts)?,
+        None => whole_files(sources, password, &mut starts)?,
     };
     if usize::try_from(merged.page_count()?).unwrap_or(0) != pairs.len() + options.blanks.len() {
         report.issues.push(Issue { page: None, check: Check::PageCount });
@@ -61,8 +63,8 @@ pub fn match_pages(
         }
     }
     let kept = match picks {
-        Some(_) => bookmarks::follow_pages(sources, &Places::new(&pairs), &merged)?,
-        None => bookmarks::preserved(sources, &starts, &merged)?,
+        Some(_) => bookmarks::follow_pages((sources, password), &Places::new(&pairs), &merged)?,
+        None => bookmarks::preserved((sources, password), &starts, &merged)?,
     };
     if !kept {
         report.issues.push(Issue { page: None, check: Check::Bookmarks });
@@ -81,11 +83,15 @@ fn from_picks(picks: &[PagePick], blanks: &BTreeSet<usize>) -> Vec<PagePair> {
     places.zip(picks).map(pair).collect()
 }
 
-fn whole_files(sources: &[PathBuf], starts: &mut Vec<usize>) -> Result<Vec<PagePair>> {
+fn whole_files(
+    sources: &[PathBuf],
+    password: Option<&str>,
+    starts: &mut Vec<usize>,
+) -> Result<Vec<PagePair>> {
     let mut pairs = Vec::new();
     for (file, path) in sources.iter().enumerate() {
         starts.push(pairs.len());
-        for page in 0..usize::try_from(open(path)?.page_count()?).unwrap_or(0) {
+        for page in 0..usize::try_from(open_with(path, password)?.page_count()?).unwrap_or(0) {
             pairs.push(PagePair { file, page, result: pairs.len(), edit: PageEdit::default() });
         }
     }

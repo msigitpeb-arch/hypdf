@@ -12,6 +12,7 @@ cc = "1"
 
 [dependencies]
 flate2 = "1"
+getrandom = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 libdeflater = "1"
 mupdf = { version = "0.8", default-features = false, features = ["base14-fonts", "img"] }

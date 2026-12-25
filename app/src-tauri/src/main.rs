@@ -10,6 +10,7 @@ mod outcome;
 mod pages;
 mod picks;
 mod produce;
+mod protect;
 mod updates;
 
 use mimalloc::MiMalloc;
@@ -40,6 +41,9 @@ fn main() {
             compression::compress,
             produce::produce,
             export::export_images,
+            protect::protect,
+            protect::unlock,
+            protect::check_password,
             jobs::cancel,
             jobs::show_result,
             updates::find_update,

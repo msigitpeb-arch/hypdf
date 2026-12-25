@@ -199,6 +199,8 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 | Sign PDF | `signature` |
 | JPG to PDF | `image` |
 | PDF to JPG | `file-jpg` |
+| Protect PDF | `lock-simple` |
+| Unlock PDF | `lock-simple-open` |
 | Merge PDF | `browsers` |
 | Split PDF | `scissors` |
 | Compress PDF | `lightning` |
@@ -306,6 +308,8 @@ only from the header.
 | Sign | Draw, type or image; black or blue; copy to every page |
 | JPG to PDF | Order and rotate; A4, Letter or same as image; margin none, small or large |
 | PDF to JPG | All or chosen pages; JPG or PNG; 96, 150 or 300 DPI |
+| Protect | New password, typed twice; show password |
+| Unlock | The password; show password |
 | Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |
 | Split | Page range, pick pages, even or odd, every page, every N pages, bookmarks; one file or several |
@@ -324,8 +328,8 @@ levels) are left out, because nothing may change without being asked for.
 
 ### Do:
 - **Do** name the action on the button: "Merge 3 files", not "Process".
-- **Do** say what went wrong and how to fix it: "contract.pdf is locked. Remove its password,
-  then add it again."
+- **Do** say what went wrong and how to fix it: "contract.pdf is locked. Remove its password
+  with Unlock PDF, then add it again."
 - **Do** ask before replacing an existing file, and never write over a source file.
 - **Do** give every drag action a keyboard equivalent.
 

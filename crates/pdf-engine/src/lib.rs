@@ -13,6 +13,7 @@ mod object;
 pub mod output;
 pub mod package;
 pub mod preview;
+pub mod protect;
 pub mod verify;
 mod xref_stream;
 

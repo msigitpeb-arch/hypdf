@@ -198,7 +198,10 @@ pub fn message(error: EngineError) -> String {
     match error {
         EngineError::Cancelled => "cancelled".into(),
         EngineError::PasswordRequired(path) => {
-            format!("{} is locked. Remove its password, then add it again.", file_name(&path))
+            format!(
+                "{} is locked. Remove its password with Unlock PDF, then add it again.",
+                file_name(&path)
+            )
         }
         EngineError::Io(error) => format!("The file could not be read or saved: {error}"),
         other => {

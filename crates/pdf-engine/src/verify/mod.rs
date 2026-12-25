@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use mupdf::pdf::PdfDocument;
 
 use crate::arrange::PagePick;
-use crate::document::open;
+use crate::document::{authenticate, open_with};
 use crate::edit::EditedPages;
 use crate::monitor::{Monitor, Step};
 use crate::{EngineError, Result};
@@ -62,6 +62,8 @@ pub struct VerifyOptions {
     pub blanks: BTreeSet<usize>,
     /// What was edited: only these parts of a page may differ.
     pub edited: EditedPages,
+    /// Opens the sources or the result, whichever is locked.
+    pub password: Option<String>,
     /// PDFium library for the second renderer; skipped when absent.
     pub pdfium: Option<PathBuf>,
 }
@@ -99,7 +101,7 @@ pub fn verify(
     let (checked, second) = std::thread::scope(|scope| {
         let second = scope.spawn(|| match &options.pdfium {
             Some(library) => {
-                let job = pdfium::Job { sources, result, pairs: &pairs, edited: &options.edited };
+                let job = pdfium::Job { sources, result, pairs: &pairs, options };
                 pdfium::compare(library, &job, monitor).map(Some)
             }
             None => Ok(None),
@@ -180,7 +182,9 @@ impl Job<'_> {
     }
 
     fn run_worker(&self, places: &Places, next: &AtomicUsize, done: &Outcomes) -> Result<()> {
-        let merged = PdfDocument::from_bytes(self.result)?;
+        let password = self.options.password.as_deref();
+        let mut merged = PdfDocument::from_bytes(self.result)?;
+        authenticate(&mut merged, password)?;
         let checker = page::Checker::new(&merged, places, self.options);
         let mut current: Option<(usize, PdfDocument)> = None;
         loop {
@@ -190,7 +194,7 @@ impl Job<'_> {
             };
             let source = match current.take() {
                 Some((file, doc)) if file == pair.file => doc,
-                _ => open(&self.sources[pair.file])?,
+                _ => open_with(&self.sources[pair.file], password)?,
             };
             let outcome = checker.compare(&source, *pair)?;
             current = Some((pair.file, source));
