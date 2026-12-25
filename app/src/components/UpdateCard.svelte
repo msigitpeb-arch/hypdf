@@ -2,14 +2,33 @@
   import { showReleaseNotes } from '../lib/engine';
   import { readNotes } from '../lib/notes';
   import { updates } from '../lib/updates.svelte';
+  import Track from './Track.svelte';
 
-  const notes = $derived(readNotes(updates.ready?.notes ?? ''));
+  const MEGABYTE = 1e6;
+  const STATES = {
+    found: 'is available',
+    downloading: 'is on its way',
+    ready: 'is ready',
+    installing: 'is being installed',
+  };
+
+  const notes = $derived(readNotes(updates.version?.notes ?? ''));
+  const working = $derived(updates.stage === 'downloading' || updates.stage === 'installing');
+  const share = $derived.by(() => {
+    const [done, total] = updates.arrived;
+    return updates.stage === 'downloading' && total ? (done / total) * 100 : null;
+  });
+  const status = $derived.by(() => {
+    if (updates.stage === 'installing') return 'Installing';
+    return share === 100 ? 'Checking the download' : 'Downloading';
+  });
+  const megabytes = (bytes: number) => (bytes / MEGABYTE).toFixed(1);
 </script>
 
 <div aria-live="polite">
-  {#if updates.open && updates.ready}
+  {#if updates.open && updates.version}
     <section aria-labelledby="update-title">
-      <h2 id="update-title">Hyper PDF {updates.ready.version} is ready</h2>
+      <h2 id="update-title">Hyper PDF {updates.version.version} {STATES[updates.stage]}</h2>
       {#if notes.title}<p class="summary">{notes.title}</p>{/if}
       {#if notes.points.length > 0}
         <ul>
@@ -20,13 +39,30 @@
       {/if}
       <button class="link" onclick={() => showReleaseNotes()}>Release notes</button>
       {#if updates.error}<p class="error" role="alert">{updates.error}</p>{/if}
-      <p class="hint">The app closes and opens again.</p>
-      <div class="actions">
-        <button class="secondary" disabled={updates.installing} onclick={() => updates.postpone()}>Later</button>
-        <button class="primary" disabled={updates.installing} onclick={() => updates.install()}>
-          {updates.installing ? 'Updating' : 'Update now'}
-        </button>
-      </div>
+      {#if working}
+        <div class="status">
+          <b>{status}</b>
+          {#if share !== null}
+            <span>{megabytes(updates.arrived[0])} of {megabytes(updates.arrived[1] ?? 0)} MB</span>
+          {/if}
+        </div>
+        <Track label={status} {share} />
+      {/if}
+      {#if updates.stage === 'ready' || updates.stage === 'installing'}
+        <p class="hint">The app closes and opens again as the new version.</p>
+      {/if}
+      {#if updates.stage === 'downloading'}
+        <button class="secondary" onclick={() => updates.postpone()}>Hide</button>
+      {:else if updates.stage !== 'installing'}
+        <div class="actions">
+          <button class="secondary" onclick={() => updates.postpone()}>Later</button>
+          {#if updates.stage === 'found'}
+            <button class="primary" onclick={() => updates.download()}>Update now</button>
+          {:else}
+            <button class="primary" onclick={() => updates.restart()}>Restart app</button>
+          {/if}
+        </div>
+      {/if}
     </section>
   {/if}
 </div>
@@ -78,6 +114,12 @@
     border-radius: 4px;
     color: var(--link);
     text-decoration: underline;
+  }
+
+  .status {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
   }
 
   .hint {

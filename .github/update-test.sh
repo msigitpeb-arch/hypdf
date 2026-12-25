@@ -56,7 +56,7 @@ reopened() {
   pgrep -x hyper-pdf; pkill -x hyper-pdf; sleep 2
 }
 
-# Presses "Update now" in the lower right corner of the window.
+# Presses "Update now" and then "Restart app", both in the lower right corner of the window.
 press_update_linux() {
   local window
   window="$(timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' | head -1)"
@@ -64,6 +64,8 @@ press_update_linux() {
   eval "$(xdotool getwindowgeometry --shell "$window")"
   # Counted from the window, because the title bar shifts its place on the screen.
   xdotool mousemove --window "$window" "$((WIDTH - 150))" "$((HEIGHT - 64))" click 1
+  sleep 5; import -window root "screens/$1-ready.png"
+  xdotool click 1
   sleep 1; import -window root "screens/$1-pressed.png"
 }
 
@@ -100,6 +102,7 @@ test_macos() {
   open -a "$app"
   sleep 10; screencapture -x screens/update-card.png
   await osascript .github/press-button.applescript "Update now"
+  await osascript .github/press-button.applescript "Restart app"
   has_version() { [[ "$(defaults read "$app/Contents/Info" CFBundleShortVersionString)" == "$version" ]]; }
   await has_version
   sleep 10; screencapture -x screens/update.png
@@ -115,6 +118,7 @@ test_windows() {
   "$app" > screens/update.log 2>&1 &
   sleep 10; powershell -File .github/screenshot.ps1 screens/update-card.png
   powershell -File .github/press-button.ps1 'Update now'
+  powershell -File .github/press-button.ps1 'Restart app'
   has_version() { powershell -Command "exit [int]((Get-Item '$(cygpath -w "$app")').VersionInfo.ProductVersion -ne '$version')"; }
   await has_version
   # The installer opens the new version by itself.

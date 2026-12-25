@@ -164,7 +164,8 @@ extension and the ending stay visible.
 Minimum window 900 × 600, default 1200 × 800.
 
 - **Header:** 64px, fixed; 32px app icon, app name and version left; "Update to
-  0.3.0" right once a new version is downloaded. It opens the update card.
+  0.3.0" right once there is a new version, then "Downloading update" and "Restart to update".
+  It opens the update card.
 - **Home:** search field (max 512px, centred, Ctrl+K), then categories. Grid of 5 columns, 4
   below 1100px, 3 below 960px; gap 24px; content max 1280px.
 - **Form tools** (Merge by file, Split, Compress, Extract): centred panel, 672px.
@@ -290,10 +291,12 @@ still helps. If a check fails, no file
 is saved and the result names the page and the problem.
 
 ### Update card
-Bottom right, 380px wide, once a new version is downloaded: version, one-line summary, what
-changed, a link to the release notes, "Later" and "Update now". Nothing installs without that
-button. "Later" hides the card for a day; the header button stays. On tool pages the card would
-cover the main button, so there it opens only from the header.
+Bottom right, 380px wide, once there is a new version: version, one-line summary, what changed, a
+link to the release notes, "Later" and "Update now". That button starts the download: step name,
+"4.2 of 12.0 MB", bar and "Hide". Then "Restart app" closes the app, installs the new version and
+opens it. Nothing downloads or installs without these buttons. "Later" hides the card for a day;
+the header button stays. On tool pages the card would cover the main button, so there it opens
+only from the header.
 
 ### Tool options
 

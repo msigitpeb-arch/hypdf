@@ -54,8 +54,8 @@ A version is published once. A push to main without a new version only runs the 
 has no free machine, "Queue again" puts the job back in the queue for up to 15 times.
 
 Installed apps check `latest.json` when they open, every six hours and when the internet comes
-back. They show the first part of the notes in a card, and update when the user presses
-"Update now". This needs the repository to be public.
+back. They show the first part of the notes in a card, download the update when the user presses
+"Update now" and install it with "Restart app". This needs the repository to be public.
 
 The files are signed with the repository secret `TAURI_SIGNING_PRIVATE_KEY`. Files signed with
 another key are not published, because installed apps would refuse them. **Keep a copy of the key
