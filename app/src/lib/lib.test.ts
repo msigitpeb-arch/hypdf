@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { drag, fits } from './crop';
 import type { OpenedFile } from './engine';
 import { formatSize, safeName } from './format';
-import { byBookmarks, everyN, oddAndEven } from './parts';
+import { byBookmarks, everyN, oddAndEven, pageNames } from './parts';
 import { PageList, pageItem } from './pages.svelte';
 import { formatRanges, parseRanges } from './ranges';
 
@@ -30,6 +30,10 @@ describe('ranges', () => {
     expect(formatRanges([0, 1, 2, 4, 6, 7])).toBe('1-3, 5, 7-8');
     expect(formatRanges([])).toBe('');
   });
+});
+
+test('image names sort in page order', () => {
+  expect(pageNames(file(12), [1, 11]).map((name) => name.slice(-7))).toEqual(['page 02', 'page 12']);
 });
 
 describe('split parts', () => {

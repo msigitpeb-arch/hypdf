@@ -2,6 +2,7 @@
 
 mod compression;
 mod editing;
+mod export;
 mod files;
 mod images;
 mod jobs;
@@ -38,6 +39,7 @@ fn main() {
             images::images_to_pdf,
             compression::compress,
             produce::produce,
+            export::export_images,
             jobs::cancel,
             jobs::show_result,
             updates::find_update,

@@ -3,6 +3,7 @@ pub mod compress;
 mod document;
 pub mod edit;
 mod error;
+pub mod export;
 mod flate;
 pub mod images;
 pub mod merge;

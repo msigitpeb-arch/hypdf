@@ -9,6 +9,7 @@ export type ToolId =
   | 'edit'
   | 'sign'
   | 'images'
+  | 'export'
   | 'multi'
   | 'workflow';
 
@@ -63,6 +64,18 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
         icon: 'image',
         summary: 'Turn JPG and PNG images into a PDF',
         description: 'Turn JPG and PNG images into one PDF, one image per page.',
+      },
+    ],
+  },
+  {
+    name: 'Convert from PDF',
+    tools: [
+      {
+        id: 'export',
+        name: 'PDF to JPG',
+        icon: 'file-jpg',
+        summary: 'Save pages as JPG or PNG images',
+        description: 'Save each page as a JPG or PNG image. The PDF stays as it is.',
       },
     ],
   },

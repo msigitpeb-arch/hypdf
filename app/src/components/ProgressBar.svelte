@@ -9,8 +9,9 @@
     compress: 'Compressing',
     fit: 'Finding the best quality for this size',
     check: 'Comparing every page with the original',
+    draw: 'Saving pages as images',
   };
-  const UNITS = { combine: '', compress: 'Image', fit: '', check: 'Page' };
+  const UNITS = { combine: '', compress: 'Image', fit: '', check: 'Page', draw: 'Page' };
 
   let stopping = $state(false);
   const name = $derived(progress ? NAMES[progress.step] : 'Starting');

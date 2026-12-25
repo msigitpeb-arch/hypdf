@@ -95,7 +95,7 @@ impl Maker<'_> {
         saved: &mut Vec<PathBuf>,
     ) -> Result<(), String> {
         let made = self.make(part, Container::Pdf, report)?;
-        let name = free_name(&part.name, |name| !folder.join(name).exists())?;
+        let name = free_name(&part.name, "pdf", |name| !folder.join(name).exists())?;
         let path = folder.join(&name);
         output::save(&path, &made.pdf, &made.sources).map_err(message)?;
         report.name_file(&name);
@@ -115,7 +115,7 @@ impl Maker<'_> {
             self.job.start_file(index + 1, parts.len())?;
             let made = self.make(part, container, &mut report)?;
             let is_free = |name: &str| !names.iter().any(|used| used.eq_ignore_ascii_case(name));
-            let name = free_name(&part.name, is_free)?;
+            let name = free_name(&part.name, "pdf", is_free)?;
             zip.add(&name, &made.pdf).map_err(message)?;
             report.name_file(&name);
             names.push(name);
@@ -143,7 +143,7 @@ impl Maker<'_> {
     }
 }
 
-fn remove(saved: &[PathBuf]) {
+pub fn remove<'a>(saved: impl IntoIterator<Item = &'a PathBuf>) {
     for path in saved {
         if let Err(error) = std::fs::remove_file(path) {
             eprintln!("{} was not removed: {error}", path.display());
@@ -152,12 +152,16 @@ fn remove(saved: &[PathBuf]) {
 }
 
 /// Never repeats a name that is taken: a number is added instead.
-fn free_name(name: &str, is_free: impl Fn(&str) -> bool) -> Result<String, String> {
+pub fn free_name(
+    name: &str,
+    extension: &str,
+    is_free: impl Fn(&str) -> bool,
+) -> Result<String, String> {
     if name.is_empty() || name.contains(['/', '\\', ':']) {
         return Err(format!("\"{name}\" cannot be used as a file name."));
     }
-    std::iter::once(format!("{name}.pdf"))
-        .chain((2..).map(|copy| format!("{name} ({copy}).pdf")))
+    std::iter::once(format!("{name}.{extension}"))
+        .chain((2..).map(|copy| format!("{name} ({copy}).{extension}")))
         .find(|name| is_free(name))
         .ok_or_else(|| "No free file name was found.".to_string())
 }
@@ -173,14 +177,14 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("part.pdf"), b"x").unwrap();
         let is_free = |name: &str| !folder.join(name).exists();
-        assert_eq!(free_name("part", is_free).unwrap(), "part (2).pdf");
+        assert_eq!(free_name("part", "pdf", is_free).unwrap(), "part (2).pdf");
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]
     fn names_cannot_leave_the_folder() {
         for name in ["", "../x", "a\\b", "C:x"] {
-            assert!(free_name(name, |_| true).is_err());
+            assert!(free_name(name, "pdf", |_| true).is_err());
         }
     }
 }

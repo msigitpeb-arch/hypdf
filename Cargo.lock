@@ -2715,6 +2715,7 @@ dependencies = [
  "mupdf",
  "openjp2",
  "pdfium-render",
+ "png",
  "rayon",
 ]
 

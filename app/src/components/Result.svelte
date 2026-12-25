@@ -48,8 +48,16 @@
 </div>
 
 <ul class="facts">
-  <li class="good"><Icon name="check" />{plural(report.pages, 'page')} compared{readers}, 0 problems</li>
-  {#if report.editedPages > 0}
+  {#if report.images > 0}
+    <li class="good">
+      <Icon name="check" />{plural(report.images, 'image')} compared with the {report.images === 1 ? 'page' : 'pages'}, 0 problems
+    </li>
+  {:else}
+    <li class="good"><Icon name="check" />{plural(report.pages, 'page')} compared{readers}, 0 problems</li>
+  {/if}
+  {#if report.images > 0}
+    <li class="good"><Icon name="check" />The PDF stays as it is</li>
+  {:else if report.editedPages > 0}
     <li class="good">
       <Icon name="check" />{plural(report.editedPages, 'page')} edited. Nothing outside your edits changed
     </li>

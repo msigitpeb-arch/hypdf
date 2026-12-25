@@ -23,6 +23,8 @@
   look handwritten.
 - JPG to PDF keeps JPEG data as it is and PNG pixels without loss; PNG images with 16 bits
   per colour are stored with 8. The check compares the images, not a drawing of the pages.
+- PDF to JPG saves each page as a picture, so its text can no longer be selected. JPG is slightly
+  lossy, PNG is not. Pages above 100 million pixels are refused, for example A0 at 300 DPI.
 - Compressing re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.

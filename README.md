@@ -22,7 +22,8 @@ leave the computer. The app goes online only to look for a new version on GitHub
   and photos lose quality. Pick a preset or type the size you need.
 - **Editing in the original font.** Change a line of text, highlight, draw, or add a note.
 - **Pages in any order.** Merge, split, extract, delete, duplicate, rotate and crop, with thumbnails.
-- **Signatures and images.** Draw, type or upload a signature, and turn JPG and PNG files into a PDF.
+- **Signatures and images.** Draw, type or upload a signature, and turn JPG and PNG files into a PDF
+  or PDF pages into images.
 - **Workflows.** Line up steps such as merge, compress and zip, save them, and run them on any files.
 
 ## Install
