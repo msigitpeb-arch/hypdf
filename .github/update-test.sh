@@ -118,7 +118,10 @@ test_windows() {
   "$app" > screens/update.log 2>&1 &
   sleep 10; powershell -File .github/screenshot.ps1 screens/update-card.png
   powershell -File .github/press-button.ps1 'Update now'
+  local pressed
+  pressed="$(date +%Y-%m-%dT%H:%M:%S)"
   powershell -File .github/press-button.ps1 'Restart app'
+  powershell -File .github/watch-restart.ps1 -Since "$pressed"
   has_version() { powershell -Command "exit [int]((Get-Item '$(cygpath -w "$app")').VersionInfo.ProductVersion -ne '$version')"; }
   await has_version
   # The installer opens the new version by itself.

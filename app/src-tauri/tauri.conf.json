@@ -29,7 +29,8 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgyNjkxNUUxQzcyMjc5QzgKUldUSWVTTEg0UlZwZ3VDY1luSTRmdlc2N3diQmNZdlN0R2d5YWxJK1hkdjFyWmRKaTU5TC9Ua3QK",
-      "endpoints": ["https://github.com/msigitpeb-arch/hypdf/releases/latest/download/latest.json"]
+      "endpoints": ["https://github.com/msigitpeb-arch/hypdf/releases/latest/download/latest.json"],
+      "windows": { "installMode": "quiet" }
     }
   },
   "bundle": {
