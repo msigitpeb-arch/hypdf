@@ -5,15 +5,21 @@
   import Icon from './Icon.svelte';
 
   updates.start();
+
+  const label = $derived.by(() => {
+    if (updates.stage === 'downloading') return 'Downloading update';
+    if (updates.stage === 'found') return `Update to ${updates.version?.version}`;
+    return 'Restart to update';
+  });
 </script>
 
 <header>
   <img src={icon} alt="" width="32" height="32" />
   <b>Hyper PDF</b>
   {#await getVersion() then version}<span class="hint">{version}</span>{/await}
-  {#if updates.ready}
+  {#if updates.version}
     <button class="secondary" onclick={() => updates.show()}>
-      <Icon name="download-simple" />Update to {updates.ready.version}
+      <Icon name="download-simple" />{label}
     </button>
   {/if}
 </header>

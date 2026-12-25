@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Progress } from '../lib/engine';
+  import Track from './Track.svelte';
 
   let { progress, cancel }: { progress: Progress | null; cancel: () => void } = $props();
 
@@ -34,14 +35,7 @@
         <span>{unit} {progress.done} of {progress.total}</span>
       {/if}
     </div>
-    <div
-      class="track"
-      role="progressbar"
-      aria-label={name}
-      aria-valuenow={measured ? Math.round(share) : undefined}
-    >
-      <div class={{ unknown: !measured }} style:width={measured ? `${share}%` : undefined}></div>
-    </div>
+    <Track label={name} share={measured ? share : null} />
   </div>
   <button
     class="secondary"
@@ -74,30 +68,5 @@
   b {
     color: var(--strong);
     font-weight: 500;
-  }
-
-  .track {
-    height: 6px;
-    border-radius: 3px;
-    background: var(--raised);
-    overflow: hidden;
-  }
-
-  .track div {
-    height: 100%;
-    border-radius: 3px;
-    background: var(--icon);
-    transition: width 0.2s;
-  }
-
-  .unknown {
-    width: 30%;
-    animation: slide 1.4s ease-in-out infinite alternate;
-  }
-
-  @keyframes slide {
-    to {
-      transform: translateX(233%);
-    }
   }
 </style>

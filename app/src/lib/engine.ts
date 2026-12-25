@@ -1,4 +1,4 @@
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { Channel, convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
@@ -141,9 +141,12 @@ export interface NewVersion {
   /** What changed, in Markdown. */
   notes: string;
 }
-/** Looks for a newer version and downloads it. */
 export const findUpdate = () => invoke<NewVersion | null>('find_update');
 export const showReleaseNotes = () => invoke<void>('show_release_notes');
+/** Reports how many bytes of how many have arrived. */
+export function downloadUpdate(arrived: (bytes: [number, number | null]) => void) {
+  return invoke<void>('download_update', { arrived: new Channel(arrived) });
+}
 export const installUpdate = () => invoke<void>('install_update');
 export const cancel = () => invoke<void>('cancel');
 export const showResult = (inFolder: boolean) => invoke<void>('show_result', { inFolder });

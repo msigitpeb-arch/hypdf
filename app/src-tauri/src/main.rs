@@ -41,6 +41,7 @@ fn main() {
             jobs::cancel,
             jobs::show_result,
             updates::find_update,
+            updates::download_update,
             updates::install_update,
             updates::show_release_notes,
         ])
