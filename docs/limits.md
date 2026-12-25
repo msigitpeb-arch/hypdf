@@ -19,8 +19,8 @@
 - Underlines and boxes drawn around edited text keep their size.
 - Signing places a picture of a signature. It is not a certificate and proves nothing about
   who signed. PDF readers show it as locked, but a PDF editor can still remove it.
-- Typed signatures use the handwriting fonts of the computer. Linux often has none, and then shows
-  them in a plain font.
+- Typed signatures come in Latin letters. Other scripts use a font of the computer, which may not
+  look handwritten.
 - JPG to PDF keeps JPEG data as it is and PNG pixels without loss; PNG images with 16 bits
   per colour are stored with 8. The check compares the images, not a drawing of the pages.
 - Compressing re-encodes grey and RGB scans and photos only. CMYK images stay as they are.

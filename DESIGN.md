@@ -268,7 +268,8 @@ line, and the page shows the new text while typing. Colours for marks: #ffd60a, 
 Made in the options column by drawing, typing or uploading, always shown on white. On the
 page it has an `accent-line` outline on hover and when selected, a round handle at the lower
 right that keeps the proportions, and a remove button at the upper right. Arrow keys move it,
-plus and minus resize it, Delete removes it.
+plus and minus resize it, Delete removes it. Typed names use Marck Script, Caveat or Allura (OFL),
+bundled with the app so that they look the same on every system.
 
 ### Progress
 Replaces the primary button in place: step name, bar, "Page 120 of 404", Cancel. The rest of
