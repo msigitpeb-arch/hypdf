@@ -4,6 +4,9 @@ Hyper PDF is free software under the GNU Affero General Public License, version 
 Other bundled parts:
 - PDFium: BSD-3-Clause and Apache-2.0, https://pdfium.googlesource.com/pdfium
 - OpenJPEG (openjp2): BSD-2-Clause
+- Tesseract and its Indonesian and English models: Apache-2.0 (Tesseract-Apache-2.0.txt),
+  https://github.com/tesseract-ocr
+- Leptonica: BSD-2-Clause, http://www.leptonica.org
 - Tauri: MIT or Apache-2.0
 - Svelte: MIT (Svelte-MIT.txt)
 - DM Sans font: SIL Open Font License 1.1 (DM-Sans-OFL.txt)

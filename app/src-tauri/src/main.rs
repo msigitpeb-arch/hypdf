@@ -6,6 +6,7 @@ mod export;
 mod files;
 mod images;
 mod jobs;
+mod ocr;
 mod outcome;
 mod pages;
 mod picks;
@@ -40,6 +41,7 @@ fn main() {
             images::images_to_pdf,
             compression::compress,
             produce::produce,
+            ocr::recognise,
             export::export_images,
             protect::protect,
             protect::unlock,

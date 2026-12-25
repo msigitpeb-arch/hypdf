@@ -207,6 +207,7 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 | Merge PDF | `browsers` |
 | Split PDF | `scissors` |
 | Compress PDF | `lightning` |
+| OCR | `scan` |
 | Crop PDF | `crop` |
 | Extract Pages | `squares-four` |
 | Delete Pages | `trash` |
@@ -315,6 +316,7 @@ only from the header.
 | Unlock | The password; show password |
 | Page Numbers | Top or bottom, left, centre or right; format; pages; first number; text size; distance from the edge |
 | Header & Footer | Three texts at the top and three at the bottom, with page number, total and file name; the rest as above |
+| OCR | Pages |
 | Watermark | Text; diagonal or straight; size; strength; grey, red or blue; pages |
 | Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |

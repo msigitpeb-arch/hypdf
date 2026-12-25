@@ -56,15 +56,13 @@ impl<'a> Checker<'a> {
 
     fn compare_shown(&self, source: &PdfDocument, pair: PagePair) -> Result<Outcome> {
         match self.options.edited.get(&pair.result) {
-            Some(edited) if !edited.watermark.is_empty() => {
-                self.compare_watermarked(source, pair, edited)
-            }
+            Some(edited) if edited.overlay.is_some() => self.compare_overlaid(source, pair, edited),
             edited => self.compare_parts(source, pair, edited),
         }
     }
 
-    /// Without its watermark the page must be as before, also where the letters are.
-    fn compare_watermarked(
+    /// Without the added content the page must be as before, also where that can be seen.
+    fn compare_overlaid(
         &self,
         source: &PdfDocument,
         pair: PagePair,
@@ -81,13 +79,17 @@ impl<'a> Checker<'a> {
             }
         }
         object.dict_put("Contents", contents)?;
-        let bare = EditedPage { watermark: Vec::new(), ..edited.clone() };
+        let bare = EditedPage { overlay: None, ..edited.clone() };
         let outcome = self.compare_parts(source, pair, Some(&bare));
         object.write_object(&marked)?;
         let mut outcome = outcome?;
         let before = render(&source.load_pdf_page(pair.page as i32)?, Some(edited))?;
         let after = render(&self.merged.load_pdf_page(pair.result as i32)?, Some(edited))?;
-        let around = Difference::outside_edits(&before, &after, LAYERED_ROUNDING);
+        let around = if edited.areas().next().is_none() {
+            Difference::between(&before, &after)
+        } else {
+            Difference::outside_edits(&before, &after, LAYERED_ROUNDING)
+        };
         outcome.difference = outcome.difference.max(around);
         Ok(outcome)
     }

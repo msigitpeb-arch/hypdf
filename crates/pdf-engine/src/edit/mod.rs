@@ -1,5 +1,6 @@
 mod content;
 mod font;
+mod hidden;
 mod line;
 mod marks;
 mod matrix;
@@ -18,12 +19,13 @@ use mupdf::pdf::PdfDocument;
 use crate::document::{parse, to_bytes, with_large_stack};
 use crate::merge::is_signed;
 use crate::{EngineError, Result};
-use printer::Printer;
 use stamp::Stamps;
 
+pub(crate) use hidden::{print_hidden, HiddenWord};
 pub use line::Anchor;
 pub use marks::{Area, Mark, Shape};
 pub use page::{text_lines, Replacement, TextLine};
+pub(crate) use printer::Printer;
 pub use running::{Edge, Running};
 pub use select::{select_text, Corners, Point};
 pub use stamp::Stamp;
@@ -48,14 +50,14 @@ pub struct EditedPage {
     /// Where text was replaced or added.
     pub text: Vec<Area>,
     pub marks: Vec<Area>,
-    /// The letters of a watermark. It is the last content stream of the page, and without
-    /// that stream the page is as it was.
-    pub watermark: Vec<Area>,
+    /// Set if the last content stream of the page was added over everything else: where it
+    /// can be seen. Without that stream the page is as it was.
+    pub overlay: Option<Vec<Area>>,
 }
 
 impl EditedPage {
     pub fn areas(&self) -> impl Iterator<Item = &Area> {
-        self.text.iter().chain(&self.marks).chain(&self.watermark)
+        self.text.iter().chain(&self.marks).chain(self.overlay.iter().flatten())
     }
 }
 
@@ -120,7 +122,7 @@ pub fn apply(
                 }
             }
         }
-        areas.watermark = add_watermark(doc, page, on_page(), &mut printer)?;
+        areas.overlay = add_watermark(doc, page, on_page(), &mut printer)?;
         edited.insert(page, areas);
     }
     Ok(edited)
@@ -132,14 +134,14 @@ fn add_watermark<'a>(
     page: usize,
     changes: impl Iterator<Item = &'a Change>,
     printer: &mut Printer,
-) -> Result<Vec<Area>> {
+) -> Result<Option<Vec<Area>>> {
     let mut wanted = changes.filter_map(|change| match change {
         Change::Watermark(watermark) => Some(watermark),
         _ => None,
     });
     match (wanted.next(), wanted.next()) {
-        (None, _) => Ok(Vec::new()),
-        (Some(watermark), None) => watermark.print(doc, page, printer),
+        (None, _) => Ok(None),
+        (Some(watermark), None) => watermark.print(doc, page, printer).map(Some),
         _ => Err(EngineError::Invalid("a page can get one watermark at a time".into())),
     }
 }

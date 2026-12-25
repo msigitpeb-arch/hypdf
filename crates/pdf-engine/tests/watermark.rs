@@ -54,7 +54,7 @@ fn watermarks_show_on_every_page_and_change_nothing_below() {
 fn changes_below_the_letters_are_found() {
     let (sources, pdf, _) = read("editable");
     let result = edit(&pdf, &[(0, watermark("DRAFT", true))]).unwrap();
-    let area = result.pages[&0].watermark[2];
+    let area = result.pages[&0].overlay.as_ref().unwrap()[2];
     let mut doc = PdfDocument::from_bytes(&result.pdf).unwrap();
     let mut page = doc.find_page(0).unwrap();
     let parts = page.get_dict("Contents").unwrap().unwrap();
