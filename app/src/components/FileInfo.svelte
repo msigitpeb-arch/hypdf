@@ -5,18 +5,22 @@
 
   interface Props {
     file: OpenedFile;
+    /** A locked file is what this tool needs, not a problem. */
+    unlocking?: boolean;
     before?: Snippet;
     children?: Snippet;
   }
-  let { file, before, children }: Props = $props();
+  let { file, unlocking = false, before, children }: Props = $props();
 </script>
 
 <div class="row">
   {@render before?.()}
   <div class="text">
     <b title={file.name}>{file.name}</b>
-    {#if file.problem === 'locked'}
-      <small class="bad">Locked. Remove its password, then add it again.</small>
+    {#if file.problem === 'locked' && unlocking}
+      <small>Locked, {formatSize(file.size)}</small>
+    {:else if file.problem === 'locked'}
+      <small class="bad">Locked. Remove its password with Unlock PDF, then add it again.</small>
     {:else if file.problem}
       <small class="bad">Damaged or not a PDF.</small>
     {:else}

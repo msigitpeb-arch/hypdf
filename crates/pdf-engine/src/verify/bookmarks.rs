@@ -4,15 +4,22 @@ use mupdf::pdf::PdfDocument;
 use mupdf::Outline;
 
 use super::pairs::Places;
-use crate::document::open;
+use crate::document::open_with;
 use crate::Result;
+
+/// The source files and the password that opens them.
+type Sources<'a> = (&'a [PathBuf], Option<&'a str>);
 
 /// A merged file has one bookmark per source with the source's own bookmarks below it;
 /// a single processed file keeps its bookmarks as they are.
-pub fn preserved(sources: &[PathBuf], starts: &[usize], result: &PdfDocument) -> Result<bool> {
+pub fn preserved(
+    (sources, password): Sources,
+    starts: &[usize],
+    result: &PdfDocument,
+) -> Result<bool> {
     let after = result.outlines()?;
     for (index, path) in sources.iter().enumerate() {
-        let before = open(path)?.outlines()?;
+        let before = open_with(path, password)?.outlines()?;
         let kept = match after.get(index) {
             Some(entry) if after.len() == sources.len() && page(entry) == Some(starts[index]) => {
                 same(&before, &entry.down, starts[index])
@@ -27,10 +34,18 @@ pub fn preserved(sources: &[PathBuf], starts: &[usize], result: &PdfDocument) ->
 }
 
 /// Bookmarks to pages in the result are all there, in order, and point at those pages.
-pub fn follow_pages(sources: &[PathBuf], places: &Places, result: &PdfDocument) -> Result<bool> {
+pub fn follow_pages(
+    (sources, password): Sources,
+    places: &Places,
+    result: &PdfDocument,
+) -> Result<bool> {
     let mut expected = Vec::new();
     for (file, path) in sources.iter().enumerate() {
-        collect(&open(path)?.outlines()?, &|page| places.of(file, page), &mut expected);
+        collect(
+            &open_with(path, password)?.outlines()?,
+            &|page| places.of(file, page),
+            &mut expected,
+        );
     }
     let mut found = Vec::new();
     let after = result.outlines()?;

@@ -10,6 +10,7 @@ pub enum EngineError {
     Io(io::Error),
     Codec(String),
     PasswordRequired(PathBuf),
+    WrongPassword,
     Invalid(String),
     /// Letters the font of the edited text does not have.
     MissingLetters(String),
@@ -24,6 +25,7 @@ impl fmt::Display for EngineError {
             Self::Io(e) => write!(f, "file error: {e}"),
             Self::Codec(e) => write!(f, "image codec error: {e}"),
             Self::PasswordRequired(p) => write!(f, "password required: {}", p.display()),
+            Self::WrongPassword => f.write_str("this password does not open the PDF"),
             Self::Invalid(e) => f.write_str(e),
             Self::MissingLetters(letters) => {
                 write!(f, "this font does not have: {letters}")

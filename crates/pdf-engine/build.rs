@@ -6,7 +6,7 @@ use std::process::Command;
 fn main() {
     println!("cargo:rerun-if-changed=native");
     cc::Build::new()
-        .files(["native/rewrite.c", "native/fonts.c"])
+        .files(["native/rewrite.c", "native/fonts.c", "native/protect.c"])
         .include(mupdf_headers())
         .compile("pdf_engine_native");
 }

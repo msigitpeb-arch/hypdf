@@ -151,6 +151,13 @@ export const imagesToPdf = (
 };
 export const exportImages = (images: ImageExport, path: string) =>
   invoke<Report>('export_images', { images, path });
+export const protect = (file: number, password: string, path: string) =>
+  invoke<Report>('protect', { file, password, path });
+export const unlock = (file: number, password: string, path: string) =>
+  invoke<Report>('unlock', { file, password, path });
+/** Fails with an explanation if the password does not open the file. */
+export const checkPassword = (file: number, password: string) =>
+  invoke<void>('check_password', { file, password });
 export interface NewVersion {
   version: string;
   /** What changed, in Markdown. */

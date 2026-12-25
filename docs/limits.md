@@ -25,6 +25,11 @@
   per colour are stored with 8. The check compares the images, not a drawing of the pages.
 - PDF to JPG saves each page as a picture, so its text can no longer be selected. JPG is slightly
   lossy, PNG is not. Pages above 100 million pixels are refused, for example A0 at 300 DPI.
+- Protect PDF encrypts with AES-256 (PDF 2.0), which readers from before about 2010 cannot open.
+  Passwords use letters without accents, digits and common symbols, because readers disagree
+  about others. The file name and size stay visible. A lost password cannot be recovered.
+- Protecting or unlocking a PDF invalidates its digital signatures. Files locked with a
+  certificate instead of a password cannot be unlocked.
 - Compressing re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.

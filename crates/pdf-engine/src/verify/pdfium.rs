@@ -5,8 +5,8 @@ use pdfium_render::prelude::*;
 
 use super::pairs::PagePair;
 use super::pixels::{blank, BLEND_ROUNDING};
-use super::Difference;
-use crate::edit::{EditedPage, EditedPages};
+use super::{Difference, VerifyOptions};
+use crate::edit::EditedPage;
 use crate::monitor::Monitor;
 use crate::{EngineError, Result};
 
@@ -31,7 +31,7 @@ pub struct Job<'a> {
     pub sources: &'a [PathBuf],
     pub result: &'a [u8],
     pub pairs: &'a [PagePair],
-    pub edited: &'a EditedPages,
+    pub options: &'a VerifyOptions,
 }
 
 /// Rotated and cropped pages are left to the main renderer.
@@ -40,16 +40,17 @@ pub fn compare(
     job: &Job<'_>,
     monitor: &Monitor,
 ) -> Result<Vec<Option<Difference>>> {
-    let Job { sources, result, pairs, edited } = *job;
+    let Job { sources, result, pairs, options } = *job;
+    let password = options.password.as_deref();
     let pdfium = load(library)?;
-    let merged = pdfium.load_pdf_from_byte_slice(result, None)?;
+    let merged = pdfium.load_pdf_from_byte_slice(result, password)?;
     let mut differences = vec![None; pairs.len()];
     for (file, path) in sources.iter().enumerate() {
-        let source = pdfium.load_pdf_from_file(path, None)?;
+        let source = pdfium.load_pdf_from_file(path, password)?;
         let shown = |pair: &PagePair| pair.file == file && pair.edit.is_none();
         for (index, pair) in pairs.iter().enumerate().filter(|(_, pair)| shown(pair)) {
             monitor.check()?;
-            let ignored = edited.get(&pair.result);
+            let ignored = options.edited.get(&pair.result);
             let before = render(&source, pair.page, ignored)?;
             let after = render(&merged, pair.result, ignored)?;
             differences[index] = Some(match ignored {
