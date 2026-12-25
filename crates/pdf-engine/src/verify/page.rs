@@ -55,9 +55,51 @@ impl<'a> Checker<'a> {
     }
 
     fn compare_shown(&self, source: &PdfDocument, pair: PagePair) -> Result<Outcome> {
+        match self.options.edited.get(&pair.result) {
+            Some(edited) if !edited.watermark.is_empty() => {
+                self.compare_watermarked(source, pair, edited)
+            }
+            edited => self.compare_parts(source, pair, edited),
+        }
+    }
+
+    /// Without its watermark the page must be as before, also where the letters are.
+    fn compare_watermarked(
+        &self,
+        source: &PdfDocument,
+        pair: PagePair,
+        edited: &EditedPage,
+    ) -> Result<Outcome> {
+        let mut object = self.merged.find_page(pair.result as i32)?;
+        let marked = object.copy_dict()?;
+        let mut contents = self.merged.new_array()?;
+        if let Some(list) = get(&object, "Contents")? {
+            let mut parts = items(&list)?;
+            parts.pop();
+            for part in parts {
+                contents.array_push(part)?;
+            }
+        }
+        object.dict_put("Contents", contents)?;
+        let bare = EditedPage { watermark: Vec::new(), ..edited.clone() };
+        let outcome = self.compare_parts(source, pair, Some(&bare));
+        object.write_object(&marked)?;
+        let mut outcome = outcome?;
+        let before = render(&source.load_pdf_page(pair.page as i32)?, Some(edited))?;
+        let after = render(&self.merged.load_pdf_page(pair.result as i32)?, Some(edited))?;
+        let around = Difference::outside_edits(&before, &after, LAYERED_ROUNDING);
+        outcome.difference = outcome.difference.max(around);
+        Ok(outcome)
+    }
+
+    fn compare_parts(
+        &self,
+        source: &PdfDocument,
+        pair: PagePair,
+        edited: Option<&EditedPage>,
+    ) -> Result<Outcome> {
         let before = source.load_pdf_page(pair.page as i32)?;
         let after = self.merged.load_pdf_page(pair.result as i32)?;
-        let edited = self.options.edited.get(&pair.result);
         let mut failed = Vec::new();
         let mut expect = |check, same: bool| {
             if !same {

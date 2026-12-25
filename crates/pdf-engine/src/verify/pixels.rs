@@ -19,7 +19,7 @@ pub const BLEND_ROUNDING: u8 = 1;
 
 /// Paints over the edited parts of a drawn page, so that comparing it leaves them out.
 pub fn blank(pixels: &mut [u8], width: usize, height: usize, edited: &EditedPage, scale: f32) {
-    for area in edited.text.iter().chain(&edited.marks) {
+    for area in edited.areas() {
         for row in rows(pixels.len(), (width, height), area, scale) {
             pixels[row].fill(0);
         }

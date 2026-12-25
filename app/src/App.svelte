@@ -16,6 +16,7 @@
   import RunningText from './tools/RunningText.svelte';
   import Sign from './tools/Sign.svelte';
   import Split from './tools/Split.svelte';
+  import Watermark from './tools/Watermark.svelte';
   import Workflow from './tools/Workflow.svelte';
 </script>
 
@@ -42,6 +43,8 @@
     <Sign />
   {:else if route.tool === 'numbers' || route.tool === 'header'}
     <RunningText mode={route.tool} />
+  {:else if route.tool === 'watermark'}
+    <Watermark />
   {:else if route.tool === 'images'}
     <Images />
   {:else if route.tool === 'export'}

@@ -33,6 +33,7 @@
 - Page numbers, headers and footers use Helvetica, in Latin, Greek and Cyrillic letters. They
   become part of the page and are not moved aside for text that is already there; the result
   names the pages where that happens. To take them off again, keep the original.
+- A watermark is text on the page, not protection: someone with a PDF editor can take it off.
 - Compressing re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.

@@ -4,10 +4,12 @@ mod line;
 mod marks;
 mod matrix;
 mod page;
+mod printer;
 mod running;
 mod select;
 mod shown;
 mod stamp;
+mod watermark;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,8 +17,8 @@ use mupdf::pdf::PdfDocument;
 
 use crate::document::{parse, to_bytes, with_large_stack};
 use crate::merge::is_signed;
-use crate::Result;
-use running::Printer;
+use crate::{EngineError, Result};
+use printer::Printer;
 use stamp::Stamps;
 
 pub use line::Anchor;
@@ -25,6 +27,7 @@ pub use page::{text_lines, Replacement, TextLine};
 pub use running::{Edge, Running};
 pub use select::{select_text, Corners, Point};
 pub use stamp::Stamp;
+pub use watermark::Watermark;
 
 /// Room around changed text for slanted and decorated letters, in points.
 const MARGIN: f32 = 3.0;
@@ -35,6 +38,8 @@ pub enum Change {
     Mark(Mark),
     Stamp(Stamp),
     Running(Running),
+    /// At most one for a page.
+    Watermark(Watermark),
 }
 
 /// The parts of a page that are allowed to differ from the original.
@@ -43,6 +48,15 @@ pub struct EditedPage {
     /// Where text was replaced or added.
     pub text: Vec<Area>,
     pub marks: Vec<Area>,
+    /// The letters of a watermark. It is the last content stream of the page, and without
+    /// that stream the page is as it was.
+    pub watermark: Vec<Area>,
+}
+
+impl EditedPage {
+    pub fn areas(&self) -> impl Iterator<Item = &Area> {
+        self.text.iter().chain(&self.marks).chain(&self.watermark)
+    }
 }
 
 pub type EditedPages = BTreeMap<usize, EditedPage>;
@@ -89,9 +103,9 @@ pub fn apply(
         }
         for change in on_page() {
             match change {
-                Change::Text(_) => {}
+                Change::Text(_) | Change::Watermark(_) => {}
                 Change::Running(line) => {
-                    areas.text.push(grown(printer.add(doc, page, line)?));
+                    areas.text.push(grown(line.print(doc, page, &mut printer)?));
                 }
                 Change::Stamp(stamp) => {
                     stamps.add(doc, page, stamp)?;
@@ -106,21 +120,42 @@ pub fn apply(
                 }
             }
         }
+        areas.watermark = add_watermark(doc, page, on_page(), &mut printer)?;
         edited.insert(page, areas);
     }
     Ok(edited)
 }
 
+/// Comes after all other changes, so that its content stream is the last one.
+fn add_watermark<'a>(
+    doc: &mut PdfDocument,
+    page: usize,
+    changes: impl Iterator<Item = &'a Change>,
+    printer: &mut Printer,
+) -> Result<Vec<Area>> {
+    let mut wanted = changes.filter_map(|change| match change {
+        Change::Watermark(watermark) => Some(watermark),
+        _ => None,
+    });
+    match (wanted.next(), wanted.next()) {
+        (None, _) => Ok(Vec::new()),
+        (Some(watermark), None) => watermark.print(doc, page, printer),
+        _ => Err(EngineError::Invalid("a page can get one watermark at a time".into())),
+    }
+}
+
 fn around(corners: [(f64, f64); 4]) -> Area {
-    let smallest = |values: [f64; 4]| values.into_iter().fold(f64::INFINITY, f64::min) as f32;
-    let largest = |values: [f64; 4]| values.into_iter().fold(f64::NEG_INFINITY, f64::max) as f32;
-    let (across, down) = (corners.map(|c| c.0), corners.map(|c| c.1));
-    grown(Area {
-        left: smallest(across),
-        top: smallest(down),
-        right: largest(across),
-        bottom: largest(down),
-    })
+    grown(bounds(corners))
+}
+
+fn bounds(points: impl IntoIterator<Item = (f64, f64)>) -> Area {
+    let none = (f32::INFINITY, f32::NEG_INFINITY);
+    let (mut across, mut down) = (none, none);
+    for (x, y) in points {
+        across = (across.0.min(x as f32), across.1.max(x as f32));
+        down = (down.0.min(y as f32), down.1.max(y as f32));
+    }
+    Area { left: across.0, top: down.0, right: across.1, bottom: down.1 }
 }
 
 fn grown(area: Area) -> Area {
