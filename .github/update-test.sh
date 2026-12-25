@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds an old version of the app and updates it from its update card to the bundles in target/bundles.
-# Usage: update-test.sh linux-x64|mac-arm64|mac-x64
+# Usage: update-test.sh linux-x64|mac-arm64|mac-x64|windows-x64
 set -euo pipefail
 platform="$1"
 new="$PWD/target/bundles"
@@ -17,7 +17,11 @@ cat > "$work/old.json" <<JSON
     "endpoints": ["http://127.0.0.1:8765/latest.json"],
     "dangerousInsecureTransportProtocol": true } } }
 JSON
-bundles=deb,appimage; [[ "$platform" == mac-* ]] && bundles=app
+case "$platform" in
+  linux-*) bundles=deb,appimage ;;
+  mac-*) bundles=app ;;
+  windows-*) bundles=nsis ;;
+esac
 rm -rf target/dist/bundle
 bash scripts/app.sh build --bundles "$bundles" --config "$work/old.json" -- --profile dist
 
@@ -103,5 +107,25 @@ test_macos() {
   pgrep -x "Hyper PDF"; pkill -x "Hyper PDF"
 }
 
-if [[ "$platform" == mac-* ]]; then test_macos; else test_linux; fi
+test_windows() {
+  local app
+  app="$(cygpath "$LOCALAPPDATA")/Hyper PDF/Hyper PDF.exe"
+  offer windows-x86_64 "Hyper-PDF_${version}_x64-setup.exe"
+  MSYS_NO_PATHCONV=1 target/dist/bundle/nsis/*-setup.exe /S
+  "$app" > screens/update.log 2>&1 &
+  sleep 10; powershell -File .github/screenshot.ps1 screens/update-card.png
+  powershell -File .github/press-button.ps1 'Update now'
+  has_version() { powershell -Command "exit [int]((Get-Item '$(cygpath -w "$app")').VersionInfo.ProductVersion -ne '$version')"; }
+  await has_version
+  # The installer opens the new version by itself.
+  powershell -File .github/press-button.ps1 'Merge PDF'
+  sleep 2; powershell -File .github/screenshot.ps1 screens/update.png
+  taskkill //IM 'Hyper PDF.exe' //F
+}
+
+case "$platform" in
+  linux-*) test_linux ;;
+  mac-*) test_macos ;;
+  windows-*) test_windows ;;
+esac
 echo "Updated from 0.0.1 to $version"

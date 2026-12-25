@@ -1,0 +1,26 @@
+name: Queue again
+
+# GitHub drops a job when it has no free machine for about 15 minutes, mostly for Macs.
+on:
+  workflow_run:
+    workflows: [Build and release]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+
+concurrency: retry-${{ github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash .github/retry.sh ${{ github.event.workflow_run.id }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

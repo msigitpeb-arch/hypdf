@@ -16,5 +16,7 @@ case "$platform" in
     # Installed apps update from this archive; the disk image is for the first installation.
     COPYFILE_DISABLE=1 tar -czf "$out/Hyper-PDF_${version}_${platform#mac-}.app.tar.gz" \
       -C macos "Hyper PDF.app" ;;
+  windows-x64)
+    cp nsis/*-setup.exe "$out/Hyper-PDF_${version}_x64-setup.exe" ;;
 esac
 ls -l "$out"

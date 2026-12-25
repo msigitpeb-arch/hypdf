@@ -34,8 +34,8 @@ The last command writes the Windows installer to `target/dist/bundle/nsis`. It n
 installer needs no administrator rights. It downloads WebView2 if the PC does not have it;
 Windows 11 and current Windows 10 do.
 
-macOS and Linux bundles are built and tested by GitHub Actions
-(`.github/workflows/bundles.yml`): a disk image per Mac processor (macOS 13 or later), and a deb
+All bundles are built and tested by GitHub Actions
+(`.github/workflows/bundles.yml`): the Windows installer, a disk image per Mac processor (macOS 13 or later), and a deb
 and an AppImage for x64 Linux (Ubuntu 22.04 or later). To build them on such a computer, run
 `bash scripts/pdfium.sh` first.
 
@@ -43,21 +43,24 @@ and an AppImage for x64 Linux (Ubuntu 22.04 or later). To build them on such a c
 
 ## Releasing a version
 
-1. Raise `version` in `app/src-tauri/tauri.conf.json`, then merge into main and push.
-2. Describe it in `docs/releases/<version>.md`: a bold summary line, then what people will notice.
-3. Wait until "macOS and Linux bundles" has finished on GitHub, about half an hour. It does not
-   start for changes to documentation only; start it by hand then.
-4. On Windows: `bash scripts/release.sh` (`--dry-run` builds without publishing). If GitHub had no
-   Apple Silicon machine, `--without-apple-silicon RUN` publishes the rest of that run.
+1. On a branch, raise `version` in `app/src-tauri/tauri.conf.json` and describe it in
+   `docs/releases/<version>.md`: a bold summary line, then what people will notice.
+2. Open a pull request. "Build and release" builds and tests the app on Windows, macOS and Linux.
+3. Merge it once everything has passed. The same workflow then builds main, signs the files and
+   publishes them with `latest.json`, `SHA256SUMS` and your notes. If a test fails, nothing is
+   published.
 
-It builds the Windows installer, fetches the other bundles, signs them all and publishes them with
-`latest.json`, `SHA256SUMS` and your notes on GitHub. Installed apps check that
-file when they open, every six hours and when the internet comes back. They show the first part of
-the notes in `docs/releases` in a card, and update when the user presses "Update now". This needs the
-repository to be public.
+A version is published once. A push to main without a new version only runs the tests. When GitHub
+has no free machine, "Queue again" puts the job back in the queue for up to 15 times.
 
-The signing key is `~/.tauri/hyper-pdf.key` (or the path in `HYPER_PDF_KEY`). It is not in the
-repository. **Keep a copy: without it, installed apps accept no further updates.**
+Installed apps check `latest.json` when they open, every six hours and when the internet comes
+back. They show the first part of the notes in a card, and update when the user presses
+"Update now". This needs the repository to be public.
+
+The files are signed with the repository secret `TAURI_SIGNING_PRIVATE_KEY`. Files signed with
+another key are not published, because installed apps would refuse them. **Keep a copy of the key
+outside GitHub: a secret cannot be read back, and without the key installed apps accept no further
+updates.**
 
 ## Command line
 
