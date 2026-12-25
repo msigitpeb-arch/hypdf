@@ -63,7 +63,11 @@ fn image_of(preview: &Preview, page: usize, picture: Picture) -> Result<Vec<u8>>
     let (width, height) = preview.page_size(page)?;
     let (width, height) = (width * scale, height * scale);
     if width * height > MOST_PIXELS || width.max(height) > LONGEST_SIDE {
-        let text = format!("page {} is too large for {} DPI. Choose a lower sharpness", page + 1, picture.dpi);
+        let text = format!(
+            "page {} is too large for {} DPI. Choose a lower sharpness",
+            page + 1,
+            picture.dpi
+        );
         return Err(EngineError::Invalid(text));
     }
     let drawn = preview.draw(page, scale)?;
