@@ -121,6 +121,7 @@ pub async fn run(
             Step::Fit => "fit",
             Step::Check => "check",
             Step::Draw => "draw",
+            Step::Read => "read",
         };
         emit(&window, &shown, (step, done, total));
     }));

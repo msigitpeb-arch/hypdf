@@ -56,6 +56,20 @@
   {:else}
     <li class="good"><Icon name="check" />{plural(report.pages, 'page')} compared{readers}, 0 problems</li>
   {/if}
+  {#if report.readPages > 0}
+    <li class="good">
+      <Icon name="check" />Text on {plural(report.readPages, 'page')} can now be found and copied
+    </li>
+  {/if}
+  {#if report.hadText > 0}
+    <li class="good"><Icon name="check" />{plural(report.hadText, 'page')} left out, with text already there</li>
+  {/if}
+  {#if report.unclear.length > 0}
+    <li class="warn">
+      <Icon name="warning" />Hard to read: {report.unclear.length === 1 ? 'page' : 'pages'}
+      {formatRanges(report.unclear)}. Text there can be wrong or missing
+    </li>
+  {/if}
   {#if report.images > 0}
     <li class="good"><Icon name="check" />The PDF stays as it is</li>
   {:else if report.editedPages > 0}

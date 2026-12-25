@@ -5,6 +5,7 @@ export type ToolId =
   | 'delete'
   | 'organize'
   | 'compress'
+  | 'ocr'
   | 'crop'
   | 'edit'
   | 'sign'
@@ -161,6 +162,13 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
         icon: 'lightning',
         summary: 'Make a file smaller',
         description: 'Make a PDF smaller, without changes or to a size you need.',
+      },
+      {
+        id: 'ocr',
+        name: 'OCR',
+        icon: 'scan',
+        summary: 'Find and copy the text in scans',
+        description: 'Put invisible text over scanned pages. They look exactly as before.',
       },
       {
         id: 'crop',

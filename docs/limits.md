@@ -34,6 +34,9 @@
   become part of the page and are not moved aside for text that is already there; the result
   names the pages where that happens. To take them off again, keep the original.
 - A watermark is text on the page, not protection: someone with a PDF editor can take it off.
+- OCR reads printed Indonesian and English. Blurry scans, stamps, tables and handwriting can come
+  out wrong or not at all, so numbers need a look at the picture. Pages with 100 letters or more
+  count as text and are left out.
 - Compressing re-encodes grey and RGB scans and photos only. CMYK images stay as they are.
 - A tight limit on many large photos takes time: each photo is encoded about four times to
   find the best quality that fits.

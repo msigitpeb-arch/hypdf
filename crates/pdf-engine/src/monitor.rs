@@ -10,6 +10,8 @@ pub enum Step {
     Fit,
     Check,
     Draw,
+    /// Recognising the text of scans.
+    Read,
 }
 
 type Listener = Box<dyn Fn(Step, usize, usize) + Send + Sync>;

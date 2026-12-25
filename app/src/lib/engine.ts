@@ -91,6 +91,12 @@ export interface Report {
   editedPages: number;
   /** Zero-based pages where a header, footer or number is on top of something. */
   covered: number[];
+  /** Scans whose text can now be found. */
+  readPages: number;
+  /** Pages left out because they had text already. */
+  hadText: number;
+  /** Zero-based pages that could not be read well. */
+  unclear: number[];
   limitMet: boolean | null;
   /** Bytes of text, fonts, charts and logos in a file that misses the limit. */
   kept: number;
@@ -103,7 +109,7 @@ export interface Report {
 }
 
 export interface Progress {
-  step: 'combine' | 'compress' | 'fit' | 'check' | 'draw';
+  step: 'combine' | 'compress' | 'fit' | 'check' | 'draw' | 'read';
   done: number;
   total: number;
   /** Which of several files is being made, counted from 1. */
@@ -167,6 +173,9 @@ export const imagesToPdf = (
   const images = items.map(({ file, rotate }) => ({ file, rotate }));
   return invoke<Report>('images_to_pdf', { images, paper, margin, path });
 };
+/** Makes the text of scans searchable. */
+export const recognise = (file: number, pages: number[], path: string) =>
+  invoke<Report>('recognise', { file, pages, path });
 export const exportImages = (images: ImageExport, path: string) =>
   invoke<Report>('export_images', { images, path });
 export const protect = (file: number, password: string, path: string) =>

@@ -10,6 +10,7 @@ pub mod merge;
 pub mod monitor;
 mod native;
 mod object;
+pub mod ocr;
 pub mod output;
 pub mod package;
 pub mod preview;

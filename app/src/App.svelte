@@ -8,6 +8,7 @@
   import Edit from './tools/Edit.svelte';
   import Images from './tools/Images.svelte';
   import Merge from './tools/Merge.svelte';
+  import Ocr from './tools/Ocr.svelte';
   import Organize from './tools/Organize.svelte';
   import MultiTool from './tools/MultiTool.svelte';
   import Password from './tools/Password.svelte';
@@ -43,6 +44,8 @@
     <Sign />
   {:else if route.tool === 'numbers' || route.tool === 'header'}
     <RunningText mode={route.tool} />
+  {:else if route.tool === 'ocr'}
+    <Ocr />
   {:else if route.tool === 'watermark'}
     <Watermark />
   {:else if route.tool === 'images'}

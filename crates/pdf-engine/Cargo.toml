@@ -8,7 +8,7 @@ license = "AGPL-3.0-or-later"
 workspace = true
 
 [build-dependencies]
-cc = "1"
+cc = { version = "1", features = ["parallel"] }
 
 [dependencies]
 flate2 = "1"

@@ -21,6 +21,12 @@ pub struct Report {
     pub edited_pages: usize,
     /// Pages where a header, footer or number is on top of something.
     pub covered: Vec<usize>,
+    /// Scans whose text can now be found.
+    pub read_pages: usize,
+    /// Pages left out because they had text already.
+    pub had_text: usize,
+    /// Pages that could not be read well.
+    pub unclear: Vec<usize>,
     pub limit_met: Option<bool>,
     /// Bytes no compression may touch, in the largest file that misses the limit.
     pub kept: usize,

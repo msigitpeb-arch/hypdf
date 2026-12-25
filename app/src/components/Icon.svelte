@@ -1,6 +1,6 @@
 <script module lang="ts">
   const files = import.meta.glob<string>(
-    '/node_modules/@phosphor-icons/core/assets/regular/{align-top,arrows-down-up,arrow-counter-clockwise,arrow-clockwise,arrow-left,browsers,caret-left,caret-right,check,copy,crop,cursor-text,dots-six-vertical,download-simple,file-dashed,file-jpg,file-zip,files,floppy-disk,flow-arrow,folder-open,hash,highlighter,image,lightning,lock-simple,lock-simple-open,magnifying-glass,pencil-simple,plus,rectangle,scissors,signature,scribble,squares-four,stack,stamp,text-align-center,text-align-left,text-align-right,text-strikethrough,text-underline,textbox,trash,upload-simple,warning,x}.svg',
+    '/node_modules/@phosphor-icons/core/assets/regular/{align-top,arrows-down-up,arrow-counter-clockwise,arrow-clockwise,arrow-left,browsers,caret-left,caret-right,check,copy,crop,cursor-text,dots-six-vertical,download-simple,file-dashed,file-jpg,file-zip,files,floppy-disk,flow-arrow,folder-open,hash,highlighter,image,lightning,lock-simple,lock-simple-open,magnifying-glass,pencil-simple,plus,rectangle,scan,scissors,signature,scribble,squares-four,stack,stamp,text-align-center,text-align-left,text-align-right,text-strikethrough,text-underline,textbox,trash,upload-simple,warning,x}.svg',
     { query: '?raw', import: 'default', eager: true },
   );
   const icons = new Map(

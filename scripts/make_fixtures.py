@@ -139,6 +139,35 @@ def scans():
     save(doc, "scans.pdf")
 
 
+def readable_scans():
+    """Text that is only a picture: upright, on its side, upside down and slanted. Then a scan
+    with a page number, a page with real text and a blank one."""
+    text = pymupdf.open()
+    page = text.new_page(width=A4[0], height=A4[1])
+    lines = [
+        "Laporan kegiatan bulanan",
+        "Seluruh peserta wajib mengisi daftar hadir sebelum acara dimulai.",
+        "The meeting starts at 9.30 and every guest receives a printed schedule.",
+        "Biaya perjalanan sebesar 1.250.000 dibayarkan setelah laporan diterima.",
+    ]
+    for row, line in enumerate(lines):
+        page.insert_text((72, 100 + row * 30), line, fontsize=12)
+
+    doc = pymupdf.open()
+    for turn, page_turn in ((0, 0), (0, 90), (180, 0), (1.5, 0), (0, 0)):
+        matrix = pymupdf.Matrix(200 / 72, 200 / 72).prerotate(turn)
+        picture = page.get_pixmap(matrix=matrix, colorspace=pymupdf.csGRAY)
+        scan = doc.new_page(width=picture.width * 0.36, height=picture.height * 0.36)
+        scan.insert_image(scan.rect, stream=picture.tobytes("jpeg", jpg_quality=60))
+        scan.set_rotation(page_turn)
+    scan.insert_text((290, 800), "5", fontsize=10)
+    real = doc.new_page(width=A4[0], height=A4[1])
+    for row in range(3):
+        real.insert_text((72, 100 + row * 30), lines[1])
+    doc.new_page(width=A4[0], height=A4[1])
+    save(doc, "readable_scans.pdf")
+
+
 def outlines():
     """Text drawn as one filled path per letter, the way some print drivers do."""
     rng = np.random.default_rng(3)
@@ -221,6 +250,7 @@ def main():
     numbered_target()
     tagged_bookmark()
     scans()
+    readable_scans()
     outlines()
     editable()
     doc = pymupdf.open()
