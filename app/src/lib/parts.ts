@@ -1,6 +1,6 @@
 import type { OpenedFile, PagePick } from './engine';
 import { baseName, safeName } from './format';
-import { formatRanges } from './ranges';
+import { formatRanges, parseRanges } from './ranges';
 
 /** A part made of file pages only. */
 export interface PagePart {
@@ -16,6 +16,13 @@ export const plainPick = (file: number, page: number): PagePick => ({
 });
 
 export const allPages = (file: OpenedFile) => file.pages.map((_, page) => page);
+
+/** The pages of a range in order, or all pages if it is empty. */
+export function chosenPages(file: OpenedFile, range: string): number[] {
+  if (range.trim() === '') return allPages(file);
+  const chosen = new Set(parseRanges(range, file.pages.length).groups?.flat());
+  return [...chosen].sort((a, b) => a - b);
+}
 
 const part = (file: OpenedFile, label: string, pages: number[]): PagePart => ({
   name: `${baseName(file.name)} ${label}`,

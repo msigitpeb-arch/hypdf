@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use pdf_engine::edit::{
     self, Anchor, Area, Change, Corners, Edge, Mark, Point, Replacement, Running, Shape, Stamp,
+    Watermark,
 };
 use pdf_engine::merge::Warning;
 use pdf_engine::output;
@@ -43,6 +44,7 @@ enum Kind {
     Note { area: Bounds, text: String, size: f32, colour: [f32; 3] },
     Picture { area: Bounds, picture: usize },
     Running { edge: End, anchor: Side, text: String, size: f32, distance: f32 },
+    Watermark { text: String, diagonal: bool, size: f32, opacity: f32, colour: [f32; 3] },
 }
 
 #[derive(Deserialize)]
@@ -97,6 +99,10 @@ impl Kind {
                 };
                 let line = Running { text, size, edge, anchor: anchor.into(), distance };
                 return Ok(Change::Running(line));
+            }
+            Kind::Watermark { text, diagonal, size, opacity, colour } => {
+                let mark = Watermark { text, diagonal, size, opacity, colour };
+                return Ok(Change::Watermark(mark));
             }
             Kind::Picture { area, picture } => {
                 let image = pictures.get(picture).ok_or("The signature is gone.")?;

@@ -89,6 +89,7 @@ export function describe(change: Change): string {
     case 'picture':
       return 'Signature';
     case 'running':
+    case 'watermark':
       return change.text;
   }
 }

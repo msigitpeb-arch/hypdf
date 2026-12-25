@@ -50,7 +50,11 @@ trap 'kill "$server"; rm -f "$new/latest.json"' EXIT
 reopened() {
   local start=$SECONDS
   sleep 2
-  timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null
+  # The search fails when another window closes at that moment, such as the app before.
+  until timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null; do
+    ((SECONDS - start < 90)) || return 1
+    sleep 1
+  done
   echo "$1: window back after $((SECONDS - start)) s"
   sleep 4; import -window root "screens/$1.png"
   pgrep -x hyper-pdf; pkill -x hyper-pdf; sleep 2

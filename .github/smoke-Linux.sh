@@ -13,7 +13,11 @@ Xvfb :99 -screen 0 1280x900x24 & sleep 1
 openbox & sleep 1
 window() {
   local start=$SECONDS
-  timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null
+  # The search fails when another window closes at that moment, such as the app before.
+  until timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' >/dev/null; do
+    ((SECONDS - start < 90)) || return 1
+    sleep 1
+  done
   echo "Window after $((SECONDS - start)) s"
 }
 shot() { sleep "${2:-2}"; import -window root "screens/$1.png"; }

@@ -199,6 +199,7 @@ checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and 
 | Sign PDF | `signature` |
 | Page Numbers | `hash` |
 | Header & Footer | `align-top` |
+| Watermark | `stamp` |
 | JPG to PDF | `image` |
 | PDF to JPG | `file-jpg` |
 | Protect PDF | `lock-simple` |
@@ -314,6 +315,7 @@ only from the header.
 | Unlock | The password; show password |
 | Page Numbers | Top or bottom, left, centre or right; format; pages; first number; text size; distance from the edge |
 | Header & Footer | Three texts at the top and three at the bottom, with page number, total and file name; the rest as above |
+| Watermark | Text; diagonal or straight; size; strength; grey, red or blue; pages |
 | Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |
 | Split | Page range, pick pages, even or odd, every page, every N pages, bookmarks; one file or several |

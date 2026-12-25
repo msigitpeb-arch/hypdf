@@ -10,6 +10,7 @@ export type ToolId =
   | 'sign'
   | 'numbers'
   | 'header'
+  | 'watermark'
   | 'images'
   | 'export'
   | 'protect'
@@ -70,6 +71,13 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
         icon: 'align-top',
         summary: 'Add the same text to every page',
         description: 'Add text to the top and bottom of the pages, with the page number if you like.',
+      },
+      {
+        id: 'watermark',
+        name: 'Watermark',
+        icon: 'stamp',
+        summary: 'Mark pages as draft or confidential',
+        description: 'Put see-through text over the pages. What is below it stays readable.',
       },
     ],
   },

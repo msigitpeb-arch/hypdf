@@ -71,6 +71,14 @@ export type Change = { page: number } & (
       size: number;
       distance: number;
     }
+  | {
+      kind: 'watermark';
+      text: string;
+      diagonal: boolean;
+      size: number;
+      opacity: number;
+      colour: Rgb;
+    }
 );
 
 export interface Report {

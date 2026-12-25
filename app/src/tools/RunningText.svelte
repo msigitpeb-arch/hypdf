@@ -8,9 +8,8 @@
   import { chooseTarget, edit, type Anchor, type OpenedFile } from '../lib/engine';
   import { baseName, plural } from '../lib/format';
   import { Job } from '../lib/job.svelte';
-  import { allPages } from '../lib/parts';
+  import { chosenPages } from '../lib/parts';
   import { Picture } from '../lib/picture.svelte';
-  import { parseRanges } from '../lib/ranges';
   import { FORMATS, isValid, runningChanges, type Edge, type Slot } from '../lib/running';
   import { findTool } from '../lib/tools';
 
@@ -34,12 +33,7 @@
   let size = $state(10);
   let distance = $state(10);
 
-  const pages = $derived.by(() => {
-    if (!file) return [];
-    if (range.trim() === '') return allPages(file);
-    const chosen = new Set(parseRanges(range, file.pages.length).groups?.flat());
-    return [...chosen].sort((a, b) => a - b);
-  });
+  const pages = $derived(file ? chosenPages(file, range) : []);
   const used = $derived(
     mode === 'header' ? slots : [{ edge, anchor, text: format === 'custom' ? custom : format }],
   );
