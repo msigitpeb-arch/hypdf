@@ -75,6 +75,8 @@ pub struct VerifyReport {
     /// Whether every page was also compared with PDFium.
     pub pdfium_checked: bool,
     pub issues: Vec<Issue>,
+    /// Pages of the result where added text is on top of something.
+    pub covered: Vec<usize>,
     /// Largest visual differences first.
     pub differences: Vec<(usize, Difference)>,
 }
@@ -121,6 +123,9 @@ pub fn verify(
             Allowance::READABLE
         });
         report.issues.extend(outcome.failed.iter().map(|c| Issue { page: Some(index), check: *c }));
+        if outcome.covers {
+            report.covered.push(index);
+        }
         let mut worst = outcome.difference;
         note_appearance(&mut report, index, Renderer::MuPdf, worst, allowed);
         if let Some(other) = second.as_ref().and_then(|s| s[place]) {

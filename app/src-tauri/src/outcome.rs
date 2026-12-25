@@ -19,6 +19,8 @@ pub struct Report {
     pub second_check: bool,
     pub changed_pages: usize,
     pub edited_pages: usize,
+    /// Pages where a header, footer or number is on top of something.
+    pub covered: Vec<usize>,
     pub limit_met: Option<bool>,
     /// Bytes no compression may touch, in the largest file that misses the limit.
     pub kept: usize,

@@ -24,6 +24,7 @@ leave the computer. The app goes online only to look for a new version on GitHub
 - **Pages in any order.** Merge, split, extract, delete, duplicate, rotate and crop, with thumbnails.
 - **Signatures and images.** Draw, type or upload a signature, and turn JPG and PNG files into a PDF
   or PDF pages into images.
+- **Page numbers, headers and footers.** On all pages or only some, with a preview.
 - **Passwords.** Lock a PDF with AES-256, or remove a password you know.
 - **Workflows.** Line up steps such as merge, compress and zip, save them, and run them on any files.
 

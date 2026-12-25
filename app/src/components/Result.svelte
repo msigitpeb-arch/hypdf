@@ -2,6 +2,7 @@
   import { adviceFor } from '../lib/advice';
   import { showResult, type Report } from '../lib/engine';
   import { formatSize, plural } from '../lib/format';
+  import { formatRanges } from '../lib/ranges';
   import { groupLosses } from '../lib/losses';
   import Icon from './Icon.svelte';
   import WorstAreas from './WorstAreas.svelte';
@@ -67,6 +68,12 @@
     <li class="good"><Icon name="check" />Text, fonts, charts and logos are unchanged</li>
     <li class="warn">
       <Icon name="warning" />{plural(report.changedPages, 'page')} with re-encoded scans or photos
+    </li>
+  {/if}
+  {#if report.covered.length > 0}
+    <li class="warn">
+      <Icon name="warning" />The new text is on top of something on {report.covered.length === 1 ? 'page' : 'pages'}
+      {formatRanges(report.covered)}. Look there, or try another position
     </li>
   {/if}
   {#if report.blurry}

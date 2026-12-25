@@ -66,7 +66,7 @@ pub fn to_display(page: &PdfPage) -> Result<Matrix> {
     Ok(page.ctm()?.into())
 }
 
-fn page_content(page: &PdfObject) -> Result<Vec<u8>> {
+pub fn page_content(page: &PdfObject) -> Result<Vec<u8>> {
     let Some(contents) = get(page, "Contents")? else {
         return Ok(Vec::new());
     };

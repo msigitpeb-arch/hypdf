@@ -13,6 +13,7 @@
   import Password from './tools/Password.svelte';
   import PdfToImages from './tools/PdfToImages.svelte';
   import PickPages from './tools/PickPages.svelte';
+  import RunningText from './tools/RunningText.svelte';
   import Sign from './tools/Sign.svelte';
   import Split from './tools/Split.svelte';
   import Workflow from './tools/Workflow.svelte';
@@ -39,6 +40,8 @@
     <Edit />
   {:else if route.tool === 'sign'}
     <Sign />
+  {:else if route.tool === 'numbers' || route.tool === 'header'}
+    <RunningText mode={route.tool} />
   {:else if route.tool === 'images'}
     <Images />
   {:else if route.tool === 'export'}

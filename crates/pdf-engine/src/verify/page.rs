@@ -7,7 +7,7 @@ use mupdf::text_page::TextPageFlags;
 use mupdf::{Colorspace, Context, Matrix};
 
 use super::pairs::{PagePair, Places};
-use super::pixels::blank;
+use super::pixels::{blank, is_plain};
 use super::{Check, Difference, VerifyOptions};
 use crate::edit::{Area, EditedPage};
 use crate::object::{get, items};
@@ -24,6 +24,8 @@ const FONT_FILES: [&str; 3] = ["FontFile", "FontFile2", "FontFile3"];
 pub struct Outcome {
     pub failed: Vec<Check>,
     pub difference: Difference,
+    /// Added text is on top of something.
+    pub covers: bool,
 }
 
 pub struct Checker<'a> {
@@ -75,13 +77,18 @@ impl<'a> Checker<'a> {
             self.links(&before, |page| self.places.of(pair.file, page))?
                 == self.links(&after, Some)?,
         );
-        expect(Check::Fonts, self.fonts(&before)? == self.fonts(&after)?);
+        let (old_fonts, new_fonts) = (self.fonts(&before)?, self.fonts(&after)?);
+        let added_font = edited.is_some() && old_fonts.is_subset(&new_fonts);
+        expect(Check::Fonts, added_font || old_fonts == new_fonts);
         let (old, mut new) = (annotations(&before)?, annotations(&after)?);
         if edited.is_some() {
             new.truncate(old.len());
         }
         expect(Check::Annotations, old == new);
-        let old_image = render(&before, edited)?;
+        let mut old_image = Drawn::new(&before)?;
+        let covers = edited.is_some_and(|e| e.text.iter().any(|area| !old_image.is_plain(area)));
+        old_image.blank(edited);
+        let old_image = old_image.pixels;
         let new_image = render(&after, edited)?;
         let mut difference = Difference::between(&old_image, &new_image);
         if edited.is_some() && !difference.is_identical() {
@@ -90,7 +97,7 @@ impl<'a> Checker<'a> {
             let bare = self.render_without_marks(pair.result, old.len(), edited)?;
             difference = difference.max(Difference::between(&old_image, &bare));
         }
-        Ok(Outcome { failed, difference })
+        Ok(Outcome { failed, difference, covers })
     }
 
     /// Draws a page of the result with only its first `kept` annotations.
@@ -115,14 +122,34 @@ impl<'a> Checker<'a> {
     }
 }
 
-fn render(page: &PdfPage, edited: Option<&EditedPage>) -> Result<Vec<u8>> {
-    let matrix = Matrix::new_scale(SCALE, SCALE);
-    let pixmap = page.to_pixmap(&matrix, &Colorspace::device_rgb(), false, true)?;
-    let mut pixels = pixmap.samples().to_vec();
-    if let Some(edited) = edited {
-        blank(&mut pixels, pixmap.width() as usize, pixmap.height() as usize, edited, SCALE);
+struct Drawn {
+    pixels: Vec<u8>,
+    size: (usize, usize),
+}
+
+impl Drawn {
+    fn new(page: &PdfPage) -> Result<Self> {
+        let matrix = Matrix::new_scale(SCALE, SCALE);
+        let pixmap = page.to_pixmap(&matrix, &Colorspace::device_rgb(), false, true)?;
+        let size = (pixmap.width() as usize, pixmap.height() as usize);
+        Ok(Self { pixels: pixmap.samples().to_vec(), size })
     }
-    Ok(pixels)
+
+    fn is_plain(&self, area: &Area) -> bool {
+        is_plain(&self.pixels, self.size, area, SCALE)
+    }
+
+    fn blank(&mut self, edited: Option<&EditedPage>) {
+        if let Some(edited) = edited {
+            blank(&mut self.pixels, self.size.0, self.size.1, edited, SCALE);
+        }
+    }
+}
+
+fn render(page: &PdfPage, edited: Option<&EditedPage>) -> Result<Vec<u8>> {
+    let mut drawn = Drawn::new(page)?;
+    drawn.blank(edited);
+    Ok(drawn.pixels)
 }
 
 /// The letters outside the edited areas, in an order that does not depend on the edits.

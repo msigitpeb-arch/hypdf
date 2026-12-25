@@ -4,6 +4,7 @@ mod line;
 mod marks;
 mod matrix;
 mod page;
+mod running;
 mod select;
 mod shown;
 mod stamp;
@@ -15,11 +16,13 @@ use mupdf::pdf::PdfDocument;
 use crate::document::{parse, to_bytes, with_large_stack};
 use crate::merge::is_signed;
 use crate::Result;
+use running::Printer;
 use stamp::Stamps;
 
 pub use line::Anchor;
 pub use marks::{Area, Mark, Shape};
 pub use page::{text_lines, Replacement, TextLine};
+pub use running::{Edge, Running};
 pub use select::{select_text, Corners, Point};
 pub use stamp::Stamp;
 
@@ -31,6 +34,7 @@ pub enum Change {
     Text(Replacement),
     Mark(Mark),
     Stamp(Stamp),
+    Running(Running),
 }
 
 /// The parts of a page that are allowed to differ from the original.
@@ -68,7 +72,7 @@ pub fn apply(
     changes: &[(usize, Change)],
 ) -> Result<EditedPages> {
     let mut edited = EditedPages::new();
-    let mut stamps = Stamps::default();
+    let (mut stamps, mut printer) = (Stamps::default(), Printer::default());
     let pages: BTreeSet<usize> = changes.iter().map(|(page, _)| *page).collect();
     for page in pages {
         let on_page = || changes.iter().filter(|(p, _)| *p == page).map(|(_, change)| change);
@@ -76,7 +80,7 @@ pub fn apply(
         let texts: Vec<_> = on_page()
             .filter_map(|change| match change {
                 Change::Text(replacement) => Some(replacement),
-                Change::Mark(_) | Change::Stamp(_) => None,
+                _ => None,
             })
             .collect();
         if !texts.is_empty() {
@@ -86,6 +90,9 @@ pub fn apply(
         for change in on_page() {
             match change {
                 Change::Text(_) => {}
+                Change::Running(line) => {
+                    areas.text.push(grown(printer.add(doc, page, line)?));
+                }
                 Change::Stamp(stamp) => {
                     stamps.add(doc, page, stamp)?;
                     areas.marks.push(grown(stamp.area));

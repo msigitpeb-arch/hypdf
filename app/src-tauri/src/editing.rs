@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use pdf_engine::edit::{
-    self, Anchor, Area, Change, Corners, Mark, Point, Replacement, Shape, Stamp,
+    self, Anchor, Area, Change, Corners, Edge, Mark, Point, Replacement, Running, Shape, Stamp,
 };
 use pdf_engine::merge::Warning;
 use pdf_engine::output;
@@ -42,6 +42,7 @@ enum Kind {
     Pen { strokes: Vec<Vec<Point>>, width: f32, colour: [f32; 3] },
     Note { area: Bounds, text: String, size: f32, colour: [f32; 3] },
     Picture { area: Bounds, picture: usize },
+    Running { edge: End, anchor: Side, text: String, size: f32, distance: f32 },
 }
 
 #[derive(Deserialize)]
@@ -50,6 +51,23 @@ enum Side {
     Left,
     Centre,
     Right,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum End {
+    Top,
+    Bottom,
+}
+
+impl From<Side> for Anchor {
+    fn from(side: Side) -> Self {
+        match side {
+            Side::Left => Self::Left,
+            Side::Centre => Self::Centre,
+            Side::Right => Self::Right,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -70,12 +88,15 @@ impl Kind {
     fn into_change(self, pictures: &Pictures) -> Result<Change, String> {
         let (shape, colour) = match self {
             Kind::Text { line, text, anchor } => {
-                let anchor = match anchor {
-                    Side::Left => Anchor::Left,
-                    Side::Centre => Anchor::Centre,
-                    Side::Right => Anchor::Right,
+                return Ok(Change::Text(Replacement { line, text, anchor: anchor.into() }));
+            }
+            Kind::Running { edge, anchor, text, size, distance } => {
+                let edge = match edge {
+                    End::Top => Edge::Top,
+                    End::Bottom => Edge::Bottom,
                 };
-                return Ok(Change::Text(Replacement { line, text, anchor }));
+                let line = Running { text, size, edge, anchor: anchor.into(), distance };
+                return Ok(Change::Running(line));
             }
             Kind::Picture { area, picture } => {
                 let image = pictures.get(picture).ok_or("The signature is gone.")?;
@@ -170,7 +191,11 @@ pub async fn edit(
         }
         let sources = [source];
         let options = VerifyOptions { edited: result.pages, ..Default::default() };
-        report.add_check(&job.check(&sources, &result.pdf, options)?);
+        let check = job.check(&sources, &result.pdf, options)?;
+        report.add_check(&check);
+        if changes.iter().any(|(_, change)| matches!(change, Change::Running(_))) {
+            report.covered = check.covered;
+        }
         output::save(&path, &result.pdf, &sources).map_err(message)?;
         report.files.push(SavedFile { name: file_name(&path), size: result.pdf.len() });
         Ok((report, vec![path]))
