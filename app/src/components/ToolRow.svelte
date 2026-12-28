@@ -1,18 +1,14 @@
 <script lang="ts">
-  import { enter } from '../lib/route.svelte';
-  import type { CategoryId, Tool } from '../lib/tools';
+  import { openFromHome } from '../lib/quickdrop.svelte';
+  import type { Tool } from '../lib/tools';
   import Icon from './Icon.svelte';
+  import ToolTile from './ToolTile.svelte';
 
-  let { tool, categoryId }: { tool: Tool; categoryId: CategoryId } = $props();
-
-  const tile = $derived(categoryId === 'automate' ? 'var(--active)' : `var(--${categoryId})`);
-  const ink = $derived(categoryId === 'automate' ? 'var(--on-active)' : 'var(--on-category)');
+  let { tool }: { tool: Tool } = $props();
 </script>
 
-<button type="button" class="row" onclick={() => enter(tool.id)}>
-  <span class="tile" style:background={tile} style:color={ink} aria-hidden="true">
-    <Icon name={tool.icon} size={20} />
-  </span>
+<button type="button" class="row" onclick={() => openFromHome(tool.id)}>
+  <ToolTile toolId={tool.id} />
   <span class="text">
     <b>{tool.name}</b>
     <span>{tool.summary}</span>
@@ -45,15 +41,6 @@
 
   .row:active {
     background: var(--raised);
-  }
-
-  .tile {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    flex: none;
-    display: grid;
-    place-items: center;
   }
 
   .text {

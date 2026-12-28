@@ -96,6 +96,21 @@ fn repeated_outlines_are_shared_without_visible_change() {
 }
 
 #[test]
+fn kept_pictures_look_the_same_in_every_preset() {
+    let sources = fixtures(&["pictures"]);
+    let original = std::fs::read(&sources[0]).unwrap();
+    for preset in [Preset::Hyper, Preset::Small, Preset::Medium] {
+        let result = to_preset(&original, preset, Container::Pdf, &Monitor::silent()).unwrap();
+        assert!(matches!(result.outcome, Outcome::Reached { .. }), "{:?}", result.outcome);
+        assert!(result.changed_pages().is_empty());
+        let options = VerifyOptions { fonts_repacked: true, ..Default::default() };
+        let check = verify(&sources, &result.pdf, &options, &Monitor::silent()).unwrap();
+        assert!(check.passed(), "{preset:?}: {:?}", check.issues);
+        assert_eq!(check.identical_pages, 2);
+    }
+}
+
+#[test]
 fn locked_file_is_refused() {
     let locked = std::fs::read(&fixtures(&["locked"])[0]).unwrap();
     assert!(to_limit(&locked, limit(usize::MAX), &Monitor::silent()).is_err());

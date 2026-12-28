@@ -82,10 +82,7 @@ pub fn collect(doc: &PdfDocument) -> Result<Vec<Scan>> {
 }
 
 fn record_page(page: &PdfPage, index: usize, found: &mut HashMap<i32, Found>) -> Result<()> {
-    let mut images = Vec::new();
-    if let Some(resources) = page.object().get_dict_inheritable("Resources")? {
-        page_images(&resources, &mut HashSet::new(), &mut images)?;
-    }
+    let images = page_images(page)?;
     if images.is_empty() {
         return Ok(());
     }
@@ -114,8 +111,30 @@ fn record_page(page: &PdfPage, index: usize, found: &mut HashMap<i32, Found>) ->
     Ok(())
 }
 
+/// Object numbers of the images on a page and of their transparency masks.
+pub fn images_and_masks(doc: &PdfDocument, page: &PdfPage) -> Result<Vec<i32>> {
+    let mut numbers = Vec::new();
+    for (number, _) in page_images(page)? {
+        numbers.push(number);
+        if let Some(mask) = doc.new_indirect(number, 0)?.get_dict("SMask")? {
+            if mask.is_indirect()? {
+                numbers.push(mask.as_indirect()?);
+            }
+        }
+    }
+    Ok(numbers)
+}
+
 /// Finds images on a page, including those nested in form objects.
-fn page_images(
+fn page_images(page: &PdfPage) -> Result<Vec<(i32, (u32, u32))>> {
+    let mut images = Vec::new();
+    if let Some(resources) = page.object().get_dict_inheritable("Resources")? {
+        nested_images(&resources, &mut HashSet::new(), &mut images)?;
+    }
+    Ok(images)
+}
+
+fn nested_images(
     resources: &PdfObject,
     seen: &mut HashSet<i32>,
     images: &mut Vec<(i32, (u32, u32))>,
@@ -133,7 +152,7 @@ fn page_images(
         if name_is(&object, "Subtype", "Image")? {
             images.push((object.as_indirect()?, dimensions(&object)?));
         } else if let Some(nested) = get(&object, "Resources")? {
-            page_images(&nested, seen, images)?;
+            nested_images(&nested, seen, images)?;
         }
     }
     Ok(())

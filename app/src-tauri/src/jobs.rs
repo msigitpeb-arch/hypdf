@@ -11,6 +11,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::compression::Compressed;
 use crate::files::Files;
+use crate::entries::Made;
 use crate::outcome::{refusal, Report};
 
 const PROGRESS: &str = "progress";
@@ -25,6 +26,7 @@ const PDFIUM: &str = "libpdfium.so";
 struct JobState {
     running: Option<Arc<Monitor>>,
     saved: Vec<PathBuf>,
+    last: Option<Made>,
     /// Compressed files of the last job, kept to show their worst areas.
     compressed: Vec<(usize, Arc<Compressed>)>,
     next_result: usize,
@@ -52,6 +54,10 @@ impl Jobs {
         state.compressed.push((number, Arc::new(compressed)));
         number
     }
+
+    pub fn take_last(&self) -> Option<Made> {
+        self.lock().last.take()
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -70,6 +76,7 @@ pub struct Job {
     pub monitor: Arc<Monitor>,
     pdfium: Option<PathBuf>,
     place: Arc<Place>,
+    sources: Mutex<Vec<PathBuf>>,
 }
 
 /// The file that is being made and how many there will be.
@@ -133,13 +140,27 @@ pub async fn run(
         }
         state.running = Some(Arc::clone(&monitor));
         state.compressed.clear();
+        state.last = None;
     }
-    let job = Job { pdfium: find_pdfium(&app), app: app.clone(), monitor, place };
-    let finished = tauri::async_runtime::spawn_blocking(move || work(&job)).await;
+    let job = Job {
+        pdfium: find_pdfium(&app),
+        app: app.clone(),
+        monitor,
+        place,
+        sources: Mutex::new(Vec::new()),
+    };
+    let finished = tauri::async_runtime::spawn_blocking(move || {
+        let (report, saved) = work(&job)?;
+        let sources = job.take_sources();
+        let made = Made::from_job(&saved, &report, &sources);
+        Ok::<_, String>((report, saved, made))
+    })
+    .await;
     let jobs = app.state::<Jobs>();
     let mut state = jobs.lock();
     state.running = None;
-    let (report, saved) = finished.map_err(|_| "The job stopped unexpectedly.".to_string())??;
+    let (report, saved, made) = finished.map_err(|_| "The job stopped unexpectedly.".to_string())??;
+    state.last = made;
     state.saved = saved;
     Ok(report)
 }
@@ -171,7 +192,17 @@ impl Job {
     }
 
     pub fn source(&self, file: usize) -> Result<PathBuf, String> {
-        self.app.state::<Files>().path(file).ok_or_else(|| "The file is not open.".to_string())
+        let path =
+            self.app.state::<Files>().path(file).ok_or_else(|| "The file is not open.".to_string())?;
+        let mut sources = self.sources.lock().unwrap_or_else(PoisonError::into_inner);
+        if !sources.contains(&path) {
+            sources.push(path.clone());
+        }
+        Ok(path)
+    }
+
+    fn take_sources(&self) -> Vec<PathBuf> {
+        std::mem::take(&mut self.sources.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// Fails with an explanation if the result does not match its sources.

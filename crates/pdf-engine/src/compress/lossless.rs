@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 
 use flate2::read::ZlibDecoder;
@@ -8,10 +9,11 @@ use rayon::prelude::*;
 
 use super::png_filter::{self, Layout};
 use super::{jpx, scans};
-use crate::document::to_bytes;
+use crate::document::{parse, to_bytes};
 use crate::flate::deflate;
 use crate::native;
 use crate::object::{get, int, items, name_is};
+use crate::verify::draws_alike;
 use crate::{EngineError, Result};
 
 const MIN_STREAM: usize = 128;
@@ -108,10 +110,11 @@ fn apply(doc: &mut PdfDocument, packed: Packed) -> Result<()> {
     Ok(())
 }
 
-/// Stores losslessly kept images as reversible JPEG 2000 where that is smaller.
+/// Stores losslessly kept images as reversible JPEG 2000 where that is smaller and no page
+/// looks different. MuPDF scales the two formats differently, even though the samples are equal.
 pub fn images_to_jpx(doc: PdfDocument) -> Result<PdfDocument> {
     let images = plain_images(&doc)?;
-    let smaller: Vec<(i32, Vec<u8>)> = images
+    let smaller: BTreeMap<i32, Vec<u8>> = images
         .par_iter()
         .filter_map(|image| {
             let data = jpx::encode_lossless(&image.pixels).ok()?;
@@ -119,11 +122,39 @@ pub fn images_to_jpx(doc: PdfDocument) -> Result<PdfDocument> {
             (same && data.len() < image.stored).then_some((image.number, data))
         })
         .collect();
-    for (number, data) in smaller {
-        let mut object = doc.new_indirect(number, 0)?;
-        jpx::store(&mut object, &data)?;
+    if !smaller.is_empty() {
+        let alike = drawn_alike(&doc, &smaller)?;
+        store(&doc, smaller.iter().filter(|(number, _)| alike.contains(number)))?;
     }
     Ok(doc)
+}
+
+fn store<'a>(
+    doc: &PdfDocument,
+    images: impl Iterator<Item = (&'a i32, &'a Vec<u8>)>,
+) -> Result<()> {
+    for (number, data) in images {
+        jpx::store(&mut doc.new_indirect(*number, 0)?, data)?;
+    }
+    Ok(())
+}
+
+/// The images that can be replaced without changing a pixel on any page.
+fn drawn_alike(doc: &PdfDocument, replaced: &BTreeMap<i32, Vec<u8>>) -> Result<BTreeSet<i32>> {
+    let bytes = to_bytes(doc, false)?;
+    let (before, after) = (parse(&bytes)?, parse(&bytes)?);
+    store(&after, replaced.iter())?;
+    let (mut alike, mut different) = (BTreeSet::new(), BTreeSet::new());
+    for page in 0..before.page_count()? {
+        let mut images = scans::images_and_masks(&before, &before.load_pdf_page(page)?)?;
+        images.retain(|number| replaced.contains_key(number));
+        if images.is_empty() {
+            continue;
+        }
+        let group = if draws_alike(&before, &after, page)? { &mut alike } else { &mut different };
+        group.extend(images);
+    }
+    Ok(&alike - &different)
 }
 
 struct PlainImage {

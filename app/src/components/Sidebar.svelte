@@ -2,14 +2,17 @@
   import { getVersion } from '@tauri-apps/api/app';
   import icon from '../assets/icon.png';
   import { SHORTCUT, withShortcut } from '../lib/keys';
-  import { enter, home, type View } from '../lib/route.svelte';
+  import { openFromHome } from '../lib/quickdrop.svelte';
+  import { home, type View } from '../lib/route.svelte';
   import { CATEGORIES, TOOLS, type Tool } from '../lib/tools';
   import Icon from './Icon.svelte';
+  import RecentShortcuts from './RecentShortcuts.svelte';
+  import SearchField from './SearchField.svelte';
   import ThemeSwitch from './ThemeSwitch.svelte';
   import UpdateButton from './UpdateButton.svelte';
 
   let { query = $bindable(), firstMatch }: { query: string; firstMatch?: Tool } = $props();
-  let field = $state<HTMLInputElement>();
+  let search = $state<SearchField>();
 
   const total = TOOLS.size;
   const navItems: { view: View; label: string; count?: number }[] = [
@@ -21,13 +24,12 @@
   function shortcuts(event: KeyboardEvent) {
     if (withShortcut(event) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      field?.select();
+      search?.select();
     }
   }
 
   function searchKey(event: KeyboardEvent) {
-    if (event.key === 'Escape') query = '';
-    if (event.key === 'Enter' && query.trim() && firstMatch) enter(firstMatch.id);
+    if (event.key === 'Enter' && query.trim() && firstMatch) openFromHome(firstMatch.id);
   }
 
   function selectView(view: View) {
@@ -50,18 +52,11 @@
     </div>
   </div>
 
-  <div class="search">
-    <Icon name="magnifying-glass" size={16} />
-    <input
-      bind:this={field}
-      bind:value={query}
-      onkeydown={searchKey}
-      aria-label="Search tools"
-      placeholder="Search tools"
-      spellcheck="false"
-    />
-    <kbd>{query ? 'Esc' : `${SHORTCUT} K`}</kbd>
-  </div>
+  <SearchField bind:this={search} bind:value={query} label="Search tools" onkeydown={searchKey}>
+    {#snippet trailing()}
+      <kbd>{query ? 'Esc' : `${SHORTCUT} K`}</kbd>
+    {/snippet}
+  </SearchField>
 
   <nav aria-label="Tools">
     {#each navItems as item (item.view)}
@@ -77,6 +72,17 @@
         {/if}
       </button>
     {/each}
+
+    <hr class="divider" />
+    <button
+      type="button"
+      class={{ active: isCurrent('recent') }}
+      aria-current={isCurrent('recent') ? 'page' : undefined}
+      onclick={() => selectView('recent')}
+    >
+      <span class="label">Recent Files</span>
+    </button>
+    <RecentShortcuts onOpenRecent={() => selectView('recent')} />
   </nav>
 
   <div class="bottom">
@@ -123,28 +129,6 @@
   .brand span {
     font-size: 12px;
     color: var(--muted);
-  }
-
-  .search {
-    position: relative;
-    color: var(--muted);
-  }
-
-  .search :global(.icon) {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  input {
-    width: 100%;
-    height: 38px;
-    padding: 6px 56px 6px 34px;
-    font-size: 13px;
-    border-radius: 12px;
-    border-color: var(--control);
   }
 
   kbd {
@@ -220,6 +204,13 @@
 
   nav button.active .count {
     color: var(--nav-count);
+  }
+
+  .divider {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 8px 0;
   }
 
   .bottom {

@@ -189,6 +189,23 @@ def outlines():
     save(doc, "outlines.pdf")
 
 
+def pictures():
+    """Grainy pictures stored without loss, printed very small and large. MuPDF scales the small
+    one differently once it is stored as JPEG 2000."""
+    doc = pymupdf.open()
+    for seed, dpi in ((1, 1600), (2, 150)):
+        y, x = np.mgrid[0:300, 0:400]
+        waves = 128 + 90 * np.sin(x / 9 + seed) * np.cos(y / 11)
+        grain = np.random.default_rng(seed).normal(0, 4, waves.shape)
+        samples = np.clip(waves + grain, 0, 255).astype(np.uint8).tobytes()
+        page = doc.new_page(width=A4[0], height=A4[1])
+        page.insert_text((72, 60), "Gambar")
+        width = 400 / dpi * 72
+        place = pymupdf.Rect(72.3, 80.7, 72.3 + width, 80.7 + width * 0.75)
+        page.insert_image(place, pixmap=pymupdf.Pixmap(pymupdf.csGRAY, 400, 300, samples, 0))
+    save(doc, "pictures.pdf", deflate=True)
+
+
 EDITED_TEXT = b"""BT /helv 12 Tf 72 700 Td (Harga ) Tj (satuan) Tj 0 0 1 rg ( biru) Tj ET
 BT 0 g /helv 12 Tf 14 TL 72 660 Td [(Kolom) -4000 (100) -3000 (akhir)] TJ (Baris dua)' 3 1 (Baris tiga)" ET
 BT /Span <</ActualText (lain)>> BDC /helv 12 Tf 72 580 Td (tersembunyi) Tj EMC ET
@@ -252,6 +269,7 @@ def main():
     scans()
     readable_scans()
     outlines()
+    pictures()
     editable()
     doc = pymupdf.open()
     doc.new_page().insert_text((72, 100), "rahasia")

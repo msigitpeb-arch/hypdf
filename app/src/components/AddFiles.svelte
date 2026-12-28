@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { chooseFiles, onDrop, openFiles, type OpenedFile } from '../lib/engine';
+  import { takeHandedOff } from '../lib/handoff.svelte';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -37,6 +39,22 @@
   let loading = $state(false);
   let error = $state('');
 
+  const handedOff = takeHandedOff();
+
+  function accept(files: OpenedFile[]) {
+    if (files.length === 0) return;
+    if (!multiple && files.length > 1) {
+      error = 'This tool works on one file at a time.';
+      return;
+    }
+    if (!multiple) error = files.map(refusal).join('');
+    if (!error) add(files);
+  }
+
+  onMount(() => {
+    if (handedOff.length > 0 && !disabled) accept(handedOff);
+  });
+
   async function load(paths: string[]) {
     if (paths.length === 0 || loading || disabled) return;
     error = '';
@@ -46,9 +64,7 @@
     }
     loading = true;
     try {
-      const files = await openFiles(paths, images);
-      if (!multiple) error = files.map(refusal).join('');
-      if (!error) add(files);
+      accept(await openFiles(paths, images));
     } catch (reason) {
       error = String(reason);
     } finally {
