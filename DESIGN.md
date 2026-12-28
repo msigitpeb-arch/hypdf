@@ -161,7 +161,7 @@ All fonts are bundled as Latin WOFF2/CSS and never loaded from the network.
 
 ## Layout
 
-Default window 1280 × 800, minimum 900 × 600, content max 1280px.
+Default window 1280 × 800, minimum 900 × 600. Home fills the window up to 1680px of content, centred beyond that; tool pages stop at 1280px.
 
 - **Home & Recent Files:** 240px sidebar with search (`Ctrl+K`), categories, recent files, update
   button above the light/dark switch at the bottom. Three top cards (Workflow Builder, Quick Drop,

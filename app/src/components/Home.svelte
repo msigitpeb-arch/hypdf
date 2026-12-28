@@ -144,7 +144,8 @@
 
   .content {
     width: 100%;
-    max-width: 1040px;
+    max-width: 1680px;
+    margin-inline: auto;
     padding: 28px 32px 32px;
     display: grid;
     align-content: start;
