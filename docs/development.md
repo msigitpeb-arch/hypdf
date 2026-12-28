@@ -90,7 +90,7 @@ lines and marks with the original.
 
 Each step runs only if the previous one was not enough:
 
-1. Repack streams and objects. No pixel changes.
+1. Store equal pictures once (`compress/twins.rs`), repack streams and objects. No pixel changes.
 2. Drop glyphs no page uses, store repeated outlines once where that saves space, reduce oversized
    photo masks, store plain images as reversible JPEG 2000 where every page still looks exactly
    the same. Files with form fields keep whole fonts, since people can still type in them.

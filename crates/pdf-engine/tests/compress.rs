@@ -1,11 +1,14 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod common;
 
 use common::fixtures;
-use pdf_engine::compress::{lossless, to_limit, to_preset, Container, Outcome, Preset, SizeLimit};
+use pdf_engine::compress::{
+    lossless, lossless_bytes, to_limit, to_preset, Container, Outcome, Preset, SizeLimit,
+};
 use pdf_engine::monitor::Monitor;
 use pdf_engine::verify::{verify, VerifyOptions};
+use pdf_engine::EngineError;
 
 fn limit(bytes: usize) -> SizeLimit {
     SizeLimit { bytes, container: Container::Pdf }
@@ -21,6 +24,16 @@ fn lossless_changes_no_pixel() {
         assert!(check.passed(), "{name}: {:?}", check.issues);
         assert_eq!(check.identical_pages, check.pages, "{name}");
     }
+}
+
+#[test]
+fn equal_pictures_are_stored_once() {
+    let sources = fixtures(&["twins"]);
+    let packed = lossless(&sources[0]).unwrap();
+    let check = verify(&sources, &packed, &VerifyOptions::default(), &Monitor::silent()).unwrap();
+    assert!(check.passed(), "{:?}", check.issues);
+    let pictures = packed.windows(14).filter(|part| part == b"/Subtype/Image").count();
+    assert_eq!(pictures, 4, "two different pictures, each with its mask");
 }
 
 #[test]
@@ -108,6 +121,16 @@ fn kept_pictures_look_the_same_in_every_preset() {
         assert!(check.passed(), "{preset:?}: {:?}", check.issues);
         assert_eq!(check.identical_pages, 2);
     }
+}
+
+#[test]
+fn cancelling_stops_before_the_first_picture() {
+    let original = std::fs::read(&fixtures(&["scans"])[0]).unwrap();
+    let monitor = Monitor::new(|_, _, _| panic!("no step may start"));
+    monitor.cancel();
+    let result = to_preset(&original, Preset::Medium, Container::Pdf, &monitor);
+    assert!(matches!(result, Err(EngineError::Cancelled)));
+    assert!(matches!(lossless_bytes(original, &monitor), Err(EngineError::Cancelled)));
 }
 
 #[test]
