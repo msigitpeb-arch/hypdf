@@ -51,7 +51,9 @@ pub fn fit(packed: Vec<u8>, limit: SizeLimit, monitor: &Monitor) -> Result<Compr
     if bytes <= limit.bytes {
         return Ok(Compressed::unchanged(packed, bytes));
     }
-    let (mut tidied, mut redrawn_pages) = tidy(&packed, limit.container)?;
+    let (doc, mut redrawn_pages) = tidy(&packed, limit.container)?;
+    let doc = lossless::images_to_jpx(doc, &BTreeSet::new(), monitor)?;
+    let mut tidied = write(&doc, limit.container)?;
     let mut size = measure(&tidied, limit.container)?;
     if size >= bytes {
         (tidied, redrawn_pages, size) = (packed, BTreeSet::new(), bytes);
@@ -65,12 +67,11 @@ pub fn fit(packed: Vec<u8>, limit: SizeLimit, monitor: &Monitor) -> Result<Compr
     Ok(Compressed { pdf, outcome, images, redrawn_pages })
 }
 
-fn tidy(packed: &[u8], container: Container) -> Result<(Vec<u8>, BTreeSet<usize>)> {
+fn tidy(packed: &[u8], container: Container) -> Result<(PdfDocument, BTreeSet<usize>)> {
     let mut doc = PdfDocument::from_bytes(&native::subset_fonts(packed)?)?;
     let mut redrawn = shapes::share(&mut doc, container)?;
     redrawn.extend(masks::shrink(&doc)?);
-    let doc = lossless::images_to_jpx(doc)?;
-    Ok((write(&doc, container)?, redrawn))
+    Ok((doc, redrawn))
 }
 
 /// Stores everything at a fixed quality, whatever size that gives.
@@ -81,7 +82,10 @@ pub fn at_quality(
     monitor: &Monitor,
 ) -> Result<Compressed> {
     let before = measure(&packed, container)?;
-    let (tidied, redrawn_pages) = tidy(&packed, container)?;
+    let (doc, redrawn_pages) = tidy(&packed, container)?;
+    let reencoded = scans::collect(&doc)?;
+    let reencoded = reencoded.iter().filter(|s| s.pixels().is_some()).map(|s| s.number).collect();
+    let tidied = write(&lossless::images_to_jpx(doc, &reencoded, monitor)?, container)?;
     let scans = scans::collect(&PdfDocument::from_bytes(&tidied)?)?;
     let ladders: Vec<_> = scans.par_iter().filter_map(|s| Ladder::new(s, quality)).collect();
     probe(&ladders, monitor)?;

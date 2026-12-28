@@ -70,7 +70,7 @@ pub fn to_pdf(images: &[ImagePick], layout: Layout, monitor: &Monitor) -> Result
     }
     let pdf = to_bytes(&doc, true)?;
     monitor.check()?;
-    repack(parse(&pdf)?)
+    repack(parse(&pdf)?, monitor)
 }
 
 /// A document with only this image, for looking at it.

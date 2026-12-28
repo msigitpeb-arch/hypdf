@@ -54,7 +54,9 @@ pub fn shrink(
     job.progress("compress", 0, 0);
     let to_preset = |preset| compress::to_preset(&pdf, preset, container, &job.monitor);
     let result = match *compression {
-        Compression::Lossless => return compress::lossless_bytes(pdf).map_err(message),
+        Compression::Lossless => {
+            return compress::lossless_bytes(pdf, &job.monitor).map_err(message)
+        }
         Compression::Medium => to_preset(Preset::Medium),
         Compression::Small => to_preset(Preset::Small),
         Compression::Hyper => to_preset(Preset::Hyper),

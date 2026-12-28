@@ -3,6 +3,7 @@ mod page;
 mod pairs;
 mod pdfium;
 mod pixels;
+mod redraw;
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -17,10 +18,10 @@ use crate::edit::EditedPages;
 use crate::monitor::{Monitor, Step};
 use crate::{EngineError, Result};
 
-pub(crate) use page::draws_alike;
 use pairs::{match_pages, PagePair, Places};
 use pixels::Allowance;
 pub use pixels::Difference;
+pub(crate) use redraw::compare_drawings;
 
 const MAX_WORKERS: usize = 8;
 
@@ -202,11 +203,25 @@ impl Job<'_> {
                 Some((file, doc)) if file == pair.file => doc,
                 _ => open_with(&self.sources[pair.file], password)?,
             };
-            let outcome = checker.compare(&source, *pair)?;
+            let mut outcome = checker.compare(&source, *pair)?;
+            let may_differ = self.options.changed_pages.contains(&pair.result);
+            if !may_differ && !outcome.difference.is_identical() {
+                outcome = self.compare_afresh(places, *pair)?;
+            }
             current = Some((pair.file, source));
             let mut done = done.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             done.push((index, outcome));
             self.monitor.report(Step::Check, done.len(), self.pairs.len())?;
         }
+    }
+
+    /// MuPDF scales a picture from whatever size an earlier page left in its cache, so equal
+    /// pages can look different. Newly opened files have nothing cached.
+    fn compare_afresh(&self, places: &Places, pair: PagePair) -> Result<page::Outcome> {
+        let password = self.options.password.as_deref();
+        let mut merged = PdfDocument::from_bytes(self.result)?;
+        authenticate(&mut merged, password)?;
+        let source = open_with(&self.sources[pair.file], password)?;
+        page::Checker::new(&merged, places, self.options).compare(&source, pair)
     }
 }

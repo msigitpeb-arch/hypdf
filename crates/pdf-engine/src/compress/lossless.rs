@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 
@@ -8,12 +9,13 @@ use mupdf::Buffer;
 use rayon::prelude::*;
 
 use super::png_filter::{self, Layout};
-use super::{jpx, scans};
+use super::{jpx, scans, twins};
 use crate::document::{parse, to_bytes};
 use crate::flate::deflate;
+use crate::monitor::Monitor;
 use crate::native;
 use crate::object::{get, int, items, name_is};
-use crate::verify::draws_alike;
+use crate::verify::compare_drawings;
 use crate::{EngineError, Result};
 
 const MIN_STREAM: usize = 128;
@@ -32,13 +34,35 @@ struct Packed {
     predictor: Option<Layout>,
 }
 
-pub fn repack(mut doc: PdfDocument) -> Result<Vec<u8>> {
+pub fn repack(doc: PdfDocument, monitor: &Monitor) -> Result<Vec<u8>> {
+    monitor.check()?;
+    let mut doc = twins::merge(doc)?;
     let streams = collect(&doc)?;
-    let packed: Vec<Packed> = streams.par_iter().filter_map(shrink).collect();
-    for item in packed {
+    for item in largest_first(&streams, |stream| stream.raw.len(), monitor, shrink)? {
         apply(&mut doc, item)?;
     }
     native::pack_objects(&to_bytes(&doc, true)?, true)
+}
+
+/// Spreads work over all cores without a large item starting last, and stops between items
+/// once the job is cancelled.
+fn largest_first<T: Sync, R: Send>(
+    items: &[T],
+    size: impl Fn(&T) -> usize,
+    monitor: &Monitor,
+    work: impl Fn(&T) -> Option<R> + Sync,
+) -> Result<Vec<R>> {
+    let mut sorted: Vec<&T> = items.iter().collect();
+    sorted.sort_by_key(|item| Reverse(size(item)));
+    let done: Result<Vec<Option<R>>> = sorted
+        .into_iter()
+        .par_bridge()
+        .map(|item| {
+            monitor.check()?;
+            Ok(work(item))
+        })
+        .collect();
+    Ok(done?.into_iter().flatten().collect())
 }
 
 fn collect(doc: &PdfDocument) -> Result<Vec<Stream>> {
@@ -112,18 +136,23 @@ fn apply(doc: &mut PdfDocument, packed: Packed) -> Result<()> {
 
 /// Stores losslessly kept images as reversible JPEG 2000 where that is smaller and no page
 /// looks different. MuPDF scales the two formats differently, even though the samples are equal.
-pub fn images_to_jpx(doc: PdfDocument) -> Result<PdfDocument> {
-    let images = plain_images(&doc)?;
-    let smaller: BTreeMap<i32, Vec<u8>> = images
-        .par_iter()
-        .filter_map(|image| {
-            let data = jpx::encode_lossless(&image.pixels).ok()?;
-            let same = jpx::decode(&data).ok()?.as_bytes() == image.pixels.as_bytes();
-            (same && data.len() < image.stored).then_some((image.number, data))
-        })
-        .collect();
+/// Leaves out the images in `skipped`.
+pub fn images_to_jpx(
+    doc: PdfDocument,
+    skipped: &BTreeSet<i32>,
+    monitor: &Monitor,
+) -> Result<PdfDocument> {
+    let mut images = plain_images(&doc)?;
+    images.retain(|image| !skipped.contains(&image.number));
+    let encode = |image: &PlainImage| {
+        let data = jpx::encode_lossless(&image.pixels).ok()?;
+        let is_same = || Some(jpx::decode(&data).ok()?.as_bytes() == image.pixels.as_bytes());
+        (data.len() < image.stored && is_same()?).then_some((image.number, data))
+    };
+    let smaller = largest_first(&images, |image| image.stored, monitor, encode)?;
+    let smaller: BTreeMap<i32, Vec<u8>> = smaller.into_iter().collect();
     if !smaller.is_empty() {
-        let alike = drawn_alike(&doc, &smaller)?;
+        let alike = drawn_alike(&doc, &smaller, monitor)?;
         store(&doc, smaller.iter().filter(|(number, _)| alike.contains(number)))?;
     }
     Ok(doc)
@@ -140,19 +169,29 @@ fn store<'a>(
 }
 
 /// The images that can be replaced without changing a pixel on any page.
-fn drawn_alike(doc: &PdfDocument, replaced: &BTreeMap<i32, Vec<u8>>) -> Result<BTreeSet<i32>> {
-    let bytes = to_bytes(doc, false)?;
-    let (before, after) = (parse(&bytes)?, parse(&bytes)?);
-    store(&after, replaced.iter())?;
-    let (mut alike, mut different) = (BTreeSet::new(), BTreeSet::new());
-    for page in 0..before.page_count()? {
-        let mut images = scans::images_and_masks(&before, &before.load_pdf_page(page)?)?;
+fn drawn_alike(
+    doc: &PdfDocument,
+    replaced: &BTreeMap<i32, Vec<u8>>,
+    monitor: &Monitor,
+) -> Result<BTreeSet<i32>> {
+    let before = to_bytes(doc, false)?;
+    let changed = parse(&before)?;
+    let mut shown = BTreeMap::new();
+    for page in 0..changed.page_count()? {
+        let mut images = scans::images_and_masks(&changed, &changed.load_pdf_page(page)?)?;
         images.retain(|number| replaced.contains_key(number));
-        if images.is_empty() {
-            continue;
+        if !images.is_empty() {
+            shown.insert(page, images);
         }
-        let group = if draws_alike(&before, &after, page)? { &mut alike } else { &mut different };
-        group.extend(images);
+    }
+    store(&changed, replaced.iter())?;
+    let after = to_bytes(&changed, false)?;
+    drop(changed);
+    let pages: Vec<i32> = shown.keys().copied().collect();
+    let (mut alike, mut different) = (BTreeSet::new(), BTreeSet::new());
+    for (page, difference) in compare_drawings(&before, &after, &pages, monitor)? {
+        let group = if difference.is_identical() { &mut alike } else { &mut different };
+        group.extend(shown.remove(&page).unwrap_or_default());
     }
     Ok(&alike - &different)
 }
