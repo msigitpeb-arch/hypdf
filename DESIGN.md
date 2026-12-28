@@ -28,6 +28,7 @@ colors:
     on-danger-fill: "#FFFFFF"
     lime: "#D4E472"
     pink: "#F5D0EC"
+    pink-field: "#FDECEF"
     periwinkle: "#DBE1FF"
   dark:
     page: "#0E0E0E"
@@ -55,6 +56,7 @@ colors:
     on-danger-fill: "#690005"
     lime: "#1C1B1C"
     pink: "#1C1B1C"
+    pink-field: "#201F20"
     periwinkle: "#1C1B1C"
   shared:
     paper: "#FFFFFF"
@@ -171,6 +173,11 @@ Default window 1280 × 800, minimum 900 × 600, content max 1280px.
   - **Workflow:** files left, steps right, full width; one column below 1000px.
 
 Only finished tools are shown. No "coming soon" cards.
+
+## Quick Drop
+
+- **Home card:** `--pink` card (in dark mode `--card` with `--lime-line` border) in the top row beside Workflow Builder and Recent Files (`1.1fr 1fr 1fr` at 1260px+; below that Workflow Builder spans full width above Quick Drop and Recent Files). Shows `upload-simple` disc on the left, "Quick Drop", "See the tools that fit.", and a full-width 52px button ("Choose PDF or Image") with a 1px dashed `--control` border on `--pink-field`. While dragging over, the button switches to a solid `--focus` border on `--selected` with "Release to add N file(s)"; while opening, "Opening" (disabled).
+- **Files added:** Full-width `--card` panel above the tool panels with heading ("N PDFs added" / "N images added"), text ("Choose what to do with them." / "it."), up to three file names in `--font-body` (plus "and N more"), mono page/image count and size (for one locked PDF, "Locked" in body font followed by mono size), and "Add More" / "Clear" buttons. Filters the tool panels and Workflow Builder below to only fitting tools, and hides Recent Files. Errors and skipped files appear below in `--danger` (`role="alert"`).
 
 ## Recent Files
 

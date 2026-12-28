@@ -8,7 +8,7 @@
     <a href="docs/limits.md">Known limits</a> ·
     <a href="docs/development.md">Development</a>
   </p>
-  <img src="docs/images/home.png" alt="The home page with a sidebar of categories, the Workflow Builder card and the tools grouped by task">
+  <img src="docs/images/home.png" alt="The home page with a sidebar of categories, the Workflow Builder, Quick Drop and Recent Files cards, and the tools grouped by task">
 </div>
 
 Hyper PDF is a desktop app to edit, sign, merge, split, compress and arrange PDFs. Your files never
@@ -29,6 +29,8 @@ leave the computer. The app goes online only to look for a new version on GitHub
 - **Watermarks.** See-through text such as DRAFT, with a preview.
 - **Passwords.** Lock a PDF with AES-256, or remove a password you know.
 - **Workflows.** Line up steps such as merge, compress and zip, save them, and run them on any files.
+- **Quick Drop.** Drop PDFs or images on the home page to see only the tools that fit and open them right away.
+- **Recent files.** Find, open and filter what you saved on this computer.
 - **Light and dark.** Switch the theme on the home page.
 
 ## Install

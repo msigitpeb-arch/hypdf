@@ -2,6 +2,7 @@ import { Channel, convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
+import { IMAGE_EXTENSIONS } from './fit';
 
 export interface OpenedFile {
   id: number;
@@ -211,23 +212,41 @@ export const onProgress = (handler: (progress: Progress) => void): Promise<Unlis
 export type DropState = 'over' | 'none';
 
 export function onDrop(
-  hover: (state: DropState) => void,
+  hover: (state: DropState, count: number) => void,
   drop: (paths: string[]) => void,
 ): Promise<UnlistenFn> {
+  let count = 0;
   return getCurrentWebview().onDragDropEvent(({ payload }) => {
-    hover(payload.type === 'enter' || payload.type === 'over' ? 'over' : 'none');
+    if (payload.type === 'enter') {
+      count = payload.paths.length;
+      hover('over', count);
+    } else if (payload.type === 'over') {
+      hover('over', count);
+    } else {
+      count = 0;
+      hover('none', 0);
+    }
     if (payload.type === 'drop') drop(payload.paths);
   });
 }
 
 const PDFS = { name: 'PDF', extensions: ['pdf'] };
-const IMAGES = { name: 'JPG and PNG', extensions: ['jpg', 'jpeg', 'jfif', 'png'] };
+const IMAGES = { name: 'JPG and PNG', extensions: [...IMAGE_EXTENSIONS] };
+const PDF_OR_IMAGE = { name: 'PDF or image', extensions: ['pdf', ...IMAGE_EXTENSIONS] };
 
-export async function chooseFiles(multiple: boolean, images: boolean): Promise<string[]> {
-  const chosen = await open({ multiple, filters: [images ? IMAGES : PDFS] });
+async function pickPaths(
+  multiple: boolean,
+  filter: { name: string; extensions: string[] },
+): Promise<string[]> {
+  const chosen = await open({ multiple, filters: [filter] });
   if (chosen === null) return [];
   return Array.isArray(chosen) ? chosen : [chosen];
 }
+
+export const chooseFiles = (multiple: boolean, images: boolean) =>
+  pickPaths(multiple, images ? IMAGES : PDFS);
+
+export const choosePdfOrImage = () => pickPaths(true, PDF_OR_IMAGE);
 
 export const askToDiscard = () =>
   ask('Your changes to this PDF are not saved.', {

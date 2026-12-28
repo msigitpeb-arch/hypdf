@@ -16,8 +16,8 @@ const TEXT: [string, string[]][] = [
   ['on-mark', ['mark']],
   ['focus', ['page', 'card', 'row']],
   ['on-category', ['edit', 'organize', 'to-pdf', 'from-pdf', 'optimize', 'password']],
-  ['strong', ['lime', 'pink', 'periwinkle']],
-  ['muted', ['lime']],
+  ['strong', ['lime', 'pink', 'pink-field', 'periwinkle']],
+  ['muted', ['lime', 'pink']],
 ];
 
 const LINES: [string, string[]][] = [
