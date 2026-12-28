@@ -15,7 +15,7 @@
   {/if}
   <div class="grid" data-count={category.tools.length}>
     {#each category.tools as tool (tool.id)}
-      <ToolRow {tool} categoryId={category.id} />
+      <ToolRow {tool} />
     {/each}
   </div>
 </section>
