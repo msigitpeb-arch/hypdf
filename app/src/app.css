@@ -53,7 +53,8 @@ button {
   background: none;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }
@@ -147,7 +148,7 @@ input[type='radio'] {
   padding: 8px 16px;
 }
 
-.secondary:hover:enabled {
+.secondary:hover:enabled:not([aria-disabled='true']) {
   background: var(--raised-hover);
 }
 
