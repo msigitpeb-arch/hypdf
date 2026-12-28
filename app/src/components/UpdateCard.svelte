@@ -119,7 +119,6 @@
   .status {
     display: flex;
     justify-content: space-between;
-    font-variant-numeric: tabular-nums;
   }
 
   .hint {

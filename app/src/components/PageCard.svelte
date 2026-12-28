@@ -104,10 +104,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-mono);
     font-weight: 500;
     font-size: 12px;
-    font-variant-numeric: tabular-nums;
   }
 
   .tick {

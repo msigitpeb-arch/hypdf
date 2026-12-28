@@ -24,7 +24,7 @@
     {:else if file.problem}
       <small class="bad">Damaged or not a PDF.</small>
     {:else}
-      <small>
+      <small class="stats">
         {plural(file.pages.length, 'page')}, {formatSize(file.size)}{file.signed ? ', signed' : ''}
       </small>
     {/if}
@@ -59,10 +59,13 @@
   }
 
   small {
-    font-family: var(--font-mono);
-    font-weight: 500;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .stats {
+    font-family: var(--font-mono);
+    font-weight: 500;
   }
 
   .bad {

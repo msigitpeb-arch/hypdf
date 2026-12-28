@@ -64,7 +64,6 @@
     justify-content: space-between;
     font-size: 14px;
     margin-bottom: 8px;
-    font-variant-numeric: tabular-nums;
   }
 
   b {

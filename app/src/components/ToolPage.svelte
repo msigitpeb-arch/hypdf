@@ -109,15 +109,15 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    margin-top: 24px;
-    padding: 16px 0;
+    margin: 24px -1px 0;
+    padding: 16px 1px;
     background: var(--page);
     border-top: 1px solid var(--line);
   }
 
   .panel .foot {
     background: var(--card);
-    margin-bottom: -32px;
-    padding-bottom: 32px;
+    margin: 24px 0 -32px;
+    padding: 16px 0 32px;
   }
 </style>
