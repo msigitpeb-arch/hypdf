@@ -1,4 +1,4 @@
-import { KINDS, type Settings, type Step } from './workflow';
+import { KINDS, newStep, type Settings, type Step } from './workflow';
 
 export interface Saved {
   name: string;
@@ -7,6 +7,17 @@ export interface Saved {
 
 /** The workflow on screen. It survives going back to the tools. */
 export const draft = $state<{ name: string; steps: Step[] }>({ name: '', steps: [] });
+
+export function openWorkflow(workflow: Saved) {
+  draft.steps = workflow.steps.map(newStep);
+  draft.name = workflow.name;
+}
+
+export function isDraftUnsaved(): boolean {
+  if (draft.steps.length === 0) return false;
+  const current = JSON.stringify(draft.steps.map(({ key: _, ...rest }) => rest));
+  return ![...saved.all, ...EXAMPLES].some((workflow) => JSON.stringify(workflow.steps) === current);
+}
 
 const STORE = 'workflows';
 

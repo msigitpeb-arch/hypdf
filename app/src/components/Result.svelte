@@ -149,7 +149,6 @@
     display: flex;
     gap: 12px;
     color: var(--success);
-    font-variant-numeric: tabular-nums;
   }
 
   .headline > div {
@@ -198,7 +197,7 @@
   }
 
   .toggle {
-    color: var(--link);
+    color: var(--focus);
     text-decoration: underline;
     white-space: nowrap;
   }
@@ -214,7 +213,6 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    font-variant-numeric: tabular-nums;
   }
 
   .files span:first-child {
@@ -224,6 +222,10 @@
 
   .files span:last-child {
     flex: none;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   .advice {

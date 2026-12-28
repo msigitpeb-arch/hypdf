@@ -106,8 +106,8 @@
   .fonts button {
     padding: 8px 12px;
     border: 2px solid transparent;
-    border-radius: 8px;
-    background: #fff;
+    border-radius: 12px;
+    background: var(--paper);
     font-size: 24px;
     line-height: 36px;
     overflow: hidden;
@@ -116,8 +116,8 @@
   }
 
   .fonts [aria-pressed='true'] {
-    border-color: var(--accent-line);
-    box-shadow: 0 0 0 1px var(--accent-line);
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
   }
 
   .file {
@@ -126,11 +126,11 @@
   }
 
   .file:hover {
-    background: var(--line);
+    background: var(--raised-hover);
   }
 
   .file:focus-within {
-    outline: 2px solid var(--icon);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -146,10 +146,11 @@
   }
 
   .apply:enabled {
-    background: var(--accent);
+    background: var(--primary);
+    color: var(--on-primary);
   }
 
   .apply:hover:enabled {
-    background: var(--accent-hover);
+    background: var(--primary-hover);
   }
 </style>

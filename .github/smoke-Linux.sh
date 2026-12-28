@@ -40,7 +40,7 @@ window
 shot home 5
 open_in multi
 mkdir -p /tmp/saved
-click 1090 635; shot save
+click 1175 635; shot save
 xdotool type --delay 40 /tmp/saved/out; sleep 1; xdotool key Return
 # The saved copy must show exactly the pages of the original.
 for _ in $(seq 30); do [[ -n "$(ls /tmp/saved/*.pdf 2>/dev/null)" ]] && break; sleep 2; done
@@ -52,7 +52,7 @@ hyper-pdf > screens/sign.log 2>&1 &
 app=$!
 window
 sleep 5; open_in sign
-click 943 339; click 1001 423; xdotool type --delay 40 'Budi Santoso'; shot sign-styles
+click 1022 337; click 1081 421; xdotool type --delay 40 'Budi Santoso'; shot sign-styles
 xdotool key Return; shot sign-placed
 kill -0 "$app" && kill "$app"; wait "$app" || true
 

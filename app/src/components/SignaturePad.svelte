@@ -53,8 +53,8 @@
   svg {
     display: block;
     width: 100%;
-    background: #fff;
-    border-radius: 8px;
+    background: var(--paper);
+    border-radius: 12px;
     cursor: crosshair;
     touch-action: none;
   }

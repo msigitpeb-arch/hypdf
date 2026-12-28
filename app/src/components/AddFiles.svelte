@@ -89,22 +89,22 @@
     width: 100%;
     height: 256px;
     border: 2px dashed var(--control);
-    border-radius: 12px;
-    background: var(--page);
-    color: var(--muted-raised);
+    border-radius: 16px;
+    background: var(--row);
+    color: var(--muted);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 6px;
     transition:
-      background 0.2s,
-      border-color 0.2s;
+      background 150ms,
+      border-color 150ms;
   }
 
   .drop:hover:enabled,
   .over {
-    border-color: var(--accent-line);
+    border-color: var(--focus);
     background: var(--selected);
   }
 

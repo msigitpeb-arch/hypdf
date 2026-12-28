@@ -109,12 +109,12 @@
 
   button:hover:enabled,
   .open {
-    background: #5b5ff026;
-    box-shadow: 0 0 0 2px var(--accent-line);
+    background: color-mix(in srgb, var(--mark) 15%, transparent);
+    box-shadow: 0 0 0 2px var(--mark);
   }
 
   .edited {
-    box-shadow: 0 2px 0 var(--accent-line);
+    box-shadow: 0 2px 0 var(--mark);
   }
 
   .note {
@@ -123,8 +123,8 @@
     margin: auto;
     width: fit-content;
     padding: 10px 16px;
-    border-radius: 8px;
-    background: var(--surface);
+    border-radius: 12px;
+    background: var(--card);
     font-size: 14px;
   }
 </style>

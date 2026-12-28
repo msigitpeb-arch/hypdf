@@ -8,7 +8,7 @@
     <a href="docs/limits.md">Known limits</a> ·
     <a href="docs/development.md">Development</a>
   </p>
-  <img src="docs/images/workflow.png" alt="The Workflow Builder with three PDFs on the left and the steps merge, compress and zip on the right">
+  <img src="docs/images/home.png" alt="The home page with a sidebar of categories, the Workflow Builder card and the tools grouped by task">
 </div>
 
 Hyper PDF is a desktop app to edit, sign, merge, split, compress and arrange PDFs. Your files never
@@ -29,6 +29,7 @@ leave the computer. The app goes online only to look for a new version on GitHub
 - **Watermarks.** See-through text such as DRAFT, with a preview.
 - **Passwords.** Lock a PDF with AES-256, or remove a password you know.
 - **Workflows.** Line up steps such as merge, compress and zip, save them, and run them on any files.
+- **Light and dark.** Switch the theme on the home page.
 
 ## Install
 
@@ -61,6 +62,8 @@ The macOS and Linux versions are new and less tested than the one for Windows.
 
 <img src="docs/images/compress.png" alt="Compress PDF with the presets Hyper, Small, Medium, Lossless and Target size">
 
+<img src="docs/images/workflow.png" alt="The Workflow Builder with three PDFs on the left and the steps merge, compress and zip on the right">
+
 ## Documentation
 
 - [Known limits](docs/limits.md): what each tool cannot do or keep
@@ -72,6 +75,6 @@ do not attach confidential PDFs.
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE), because the app includes MuPDF, which uses that license. The look
-follows [BentoPDF](https://github.com/alam00000/bentopdf); the code is our own. Licenses of
-bundled parts are in [licenses](licenses).
+[AGPL-3.0-or-later](LICENSE), because the app includes MuPDF, which uses that license. The first
+versions followed the look of [BentoPDF](https://github.com/alam00000/bentopdf); the code is our
+own. Licenses of bundled parts are in [licenses](licenses).

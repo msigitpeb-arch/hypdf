@@ -31,7 +31,7 @@
     margin: 0;
     padding: 0;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 16px;
   }
 
   li {
@@ -67,6 +67,8 @@
 
   small {
     flex: none;
+    font-family: var(--font-mono);
+    font-weight: 500;
     font-size: 12px;
     line-height: 21px;
     color: var(--muted);

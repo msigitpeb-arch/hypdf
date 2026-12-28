@@ -111,7 +111,7 @@
 
   .frame {
     position: absolute;
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--mark);
     cursor: move;
   }
 
@@ -121,7 +121,7 @@
     height: 14px;
     margin: -7px;
     border-radius: 50%;
-    background: var(--strong);
-    border: 3px solid var(--accent);
+    background: var(--on-mark);
+    border: 3px solid var(--mark);
   }
 </style>
