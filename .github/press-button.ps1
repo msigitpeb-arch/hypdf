@@ -1,4 +1,4 @@
-# Waits for the button of Hyper PDF whose name contains the given text and presses it.
+# Waits for the button of Hyper PDF with the given name, or else one containing it, and presses it.
 param([Parameter(Mandatory)][string]$Wanted)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $automation = [Windows.Automation.AutomationElement]
@@ -9,7 +9,9 @@ foreach ($try in 1..60) {
   $app = Get-Process 'Hyper PDF' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -First 1
   if ($app) {
     $buttons = @($automation::FromHandle($app.MainWindowHandle).FindAll('Descendants', $isButton))
-    $button = $buttons | Where-Object { $_.Current.Name -like "*$Wanted*" } | Select-Object -First 1
+    $exact = @($buttons | Where-Object { $_.Current.Name -eq $Wanted })
+    $partial = @($buttons | Where-Object { $_.Current.Name -like "*$Wanted*" })
+    $button = $exact + $partial | Select-Object -First 1
     if ($button) {
       $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
       Write-Output "Pressed $Wanted"
