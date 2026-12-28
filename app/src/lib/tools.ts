@@ -29,8 +29,24 @@ export interface Tool {
   description: string;
 }
 
-export const CATEGORIES: { name: string; tools: Tool[] }[] = [
+export type CategoryId =
+  | 'automate'
+  | 'edit'
+  | 'organize'
+  | 'to-pdf'
+  | 'from-pdf'
+  | 'optimize'
+  | 'password';
+
+export interface Category {
+  id: CategoryId;
+  name: string;
+  tools: Tool[];
+}
+
+export const CATEGORIES: Category[] = [
   {
+    id: 'automate',
     name: 'Automate',
     tools: [
       {
@@ -43,6 +59,7 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
     ],
   },
   {
+    id: 'edit',
     name: 'Edit',
     tools: [
       {
@@ -83,31 +100,8 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
     ],
   },
   {
-    name: 'Convert to PDF',
-    tools: [
-      {
-        id: 'images',
-        name: 'JPG to PDF',
-        icon: 'image',
-        summary: 'Turn JPG and PNG images into a PDF',
-        description: 'Turn JPG and PNG images into one PDF, one image per page.',
-      },
-    ],
-  },
-  {
-    name: 'Convert from PDF',
-    tools: [
-      {
-        id: 'export',
-        name: 'PDF to JPG',
-        icon: 'file-jpg',
-        summary: 'Save pages as JPG or PNG images',
-        description: 'Save each page as a JPG or PNG image. The PDF stays as it is.',
-      },
-    ],
-  },
-  {
-    name: 'Organize pages',
+    id: 'organize',
+    name: 'Organize Pages',
     tools: [
       {
         id: 'multi',
@@ -154,7 +148,34 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
     ],
   },
   {
-    name: 'Optimize and adjust',
+    id: 'to-pdf',
+    name: 'Convert to PDF',
+    tools: [
+      {
+        id: 'images',
+        name: 'JPG to PDF',
+        icon: 'image',
+        summary: 'Turn JPG and PNG images into a PDF',
+        description: 'Turn JPG and PNG images into one PDF, one image per page.',
+      },
+    ],
+  },
+  {
+    id: 'from-pdf',
+    name: 'Convert from PDF',
+    tools: [
+      {
+        id: 'export',
+        name: 'PDF to JPG',
+        icon: 'file-jpg',
+        summary: 'Save pages as JPG or PNG images',
+        description: 'Save each page as a JPG or PNG image. The PDF stays as it is.',
+      },
+    ],
+  },
+  {
+    id: 'optimize',
+    name: 'Optimize and Adjust',
     tools: [
       {
         id: 'compress',
@@ -180,6 +201,7 @@ export const CATEGORIES: { name: string; tools: Tool[] }[] = [
     ],
   },
   {
+    id: 'password',
     name: 'Password',
     tools: [
       {
@@ -208,4 +230,12 @@ export function findTool(id: ToolId): Tool {
   const tool = TOOLS.get(id);
   if (!tool) throw new Error(`unknown tool ${id}`);
   return tool;
+}
+
+export function searchTools(query: string): Category[] {
+  const wanted = query.trim().toLowerCase();
+  return CATEGORIES.map((category) => ({
+    ...category,
+    tools: category.tools.filter((tool) => `${tool.name} ${tool.summary}`.toLowerCase().includes(wanted)),
+  })).filter(({ tools }) => tools.length > 0);
 }

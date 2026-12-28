@@ -1,156 +1,116 @@
 <script lang="ts">
-  import { SHORTCUT, withShortcut } from '../lib/keys';
-  import { enter } from '../lib/route.svelte';
-  import { CATEGORIES } from '../lib/tools';
-  import Icon from './Icon.svelte';
+  import { home } from '../lib/route.svelte';
+  import { CATEGORIES, searchTools, type Category } from '../lib/tools';
+  import Sidebar from './Sidebar.svelte';
+  import ToolPanel from './ToolPanel.svelte';
+  import WorkflowCard from './WorkflowCard.svelte';
+  import WorkflowList from './WorkflowList.svelte';
 
   let query = $state('');
-  let field = $state<HTMLInputElement>();
 
-  const wanted = $derived(query.trim().toLowerCase());
-  const found = $derived(
-    CATEGORIES.map(({ name, tools }) => ({
-      name,
-      tools: tools.filter((tool) => `${tool.name} ${tool.summary}`.toLowerCase().includes(wanted)),
-    })).filter(({ tools }) => tools.length > 0),
-  );
+  const wanted = $derived(query.trim());
+  const results = $derived(wanted ? searchTools(wanted) : []);
+  const selected = $derived(CATEGORIES.find((category) => category.id === home.view));
 
-  function shortcuts(event: KeyboardEvent) {
-    if (withShortcut(event) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      field?.select();
-    }
-  }
-
-  function search(event: KeyboardEvent) {
-    const first = found[0]?.tools[0];
-    if (event.key === 'Escape') query = '';
-    if (event.key === 'Enter' && wanted && first) enter(first.id);
-  }
+  const panelsById = (ids: string[]): Category[] =>
+    ids.flatMap((id) => {
+      const found = CATEGORIES.find((category) => category.id === id);
+      return found ? [found] : [];
+    });
 </script>
 
-<svelte:window onkeydown={shortcuts} />
+<div class="shell">
+  <Sidebar bind:query firstMatch={results[0]?.tools[0]} />
 
-<div class="search">
-  <Icon name="magnifying-glass" />
-  <input
-    bind:this={field}
-    bind:value={query}
-    onkeydown={search}
-    aria-label="Search tools"
-    placeholder="Search for a tool"
-    spellcheck="false"
-  />
-  <kbd>{SHORTCUT} K</kbd>
+  <main class="content">
+    {#if wanted}
+      {#if results.length > 0}
+        <h1>Results for "{wanted}"</h1>
+        <div class="sections">
+          {#each results as category (category.id)}
+            <ToolPanel {category} />
+          {/each}
+        </div>
+      {:else}
+        <h1>No tool matches "{wanted}"</h1>
+        <p class="subtitle">Try a task, such as merge, sign or compress.</p>
+      {/if}
+    {:else if home.view === 'all'}
+      <header class="intro">
+        <h1>PDF Tools Workspace</h1>
+        <p class="subtitle">Run several steps at once, edit pages, or convert files.</p>
+      </header>
+      <div class="sections">
+        <WorkflowCard />
+        {#each panelsById(['edit', 'organize']) as category (category.id)}
+          <ToolPanel {category} />
+        {/each}
+        <div class="pair">
+          {#each panelsById(['to-pdf', 'from-pdf']) as category (category.id)}
+            <ToolPanel {category} />
+          {/each}
+        </div>
+        {#each panelsById(['optimize', 'password']) as category (category.id)}
+          <ToolPanel {category} />
+        {/each}
+      </div>
+    {:else if home.view === 'workflows'}
+      <h1>Saved Workflows</h1>
+      <div class="sections">
+        <WorkflowList />
+      </div>
+    {:else if selected}
+      <h1>{selected.name}</h1>
+      <div class="sections">
+        {#if selected.id === 'automate'}
+          <WorkflowCard />
+        {:else}
+          <ToolPanel category={selected} bare />
+        {/if}
+      </div>
+    {/if}
+  </main>
 </div>
 
-{#each found as { name, tools } (name)}
-  <h2>{name}</h2>
-  <div class="grid">
-    {#each tools as tool (tool.id)}
-      <button class="card" onclick={() => enter(tool.id)}>
-        <Icon name={tool.icon} size={36} />
-        <b>{tool.name}</b>
-        <span>{tool.summary}</span>
-      </button>
-    {/each}
-  </div>
-{:else}
-  <p class="nothing">No tool matches "{query}".</p>
-{/each}
-
 <style>
-  .search {
-    position: relative;
-    max-width: 512px;
-    margin: 0 auto 8px;
-    color: var(--muted);
-  }
-
-  .search :global(.icon) {
-    position: absolute;
-    left: 12px;
-    top: 14px;
-  }
-
-  input {
-    width: 100%;
-    padding: 11px 80px 11px 42px;
-  }
-
-  kbd {
-    position: absolute;
-    right: 10px;
-    top: 11px;
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-size: 12px;
-    line-height: 18px;
-    border: 1px solid var(--control);
-    border-radius: 8px;
-    padding: 3px 6px;
-  }
-
-  h2 {
-    font-size: 20px;
-    line-height: 28px;
-    margin: 32px 0 16px;
-  }
-
-  .grid {
+  .shell {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 24px;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100dvh;
   }
 
-  @media (max-width: 1100px) {
-    .grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
+  .content {
+    width: 100%;
+    max-width: 1040px;
+    padding: 28px 32px 32px;
+    display: grid;
+    align-content: start;
+    gap: 20px;
   }
 
-  @media (max-width: 960px) {
-    .grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
+  .intro {
+    display: grid;
+    gap: 4px;
   }
 
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    transition: border-color 150ms;
-  }
-
-  .card:hover {
-    border-color: var(--control);
-  }
-
-  .card :global(.icon) {
-    color: var(--strong);
-    margin-bottom: 12px;
-  }
-
-  .card b {
-    color: var(--strong);
-    font-family: var(--font-heading);
-    font-weight: 600;
-  }
-
-  .card span:last-child {
-    font-size: 12px;
+  .subtitle {
     color: var(--muted);
-    margin-top: 4px;
   }
 
-  .nothing {
-    text-align: center;
-    margin-top: 48px;
-    color: var(--muted);
+  .sections {
+    display: grid;
+    gap: 16px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 1020px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

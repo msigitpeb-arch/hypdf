@@ -25,7 +25,9 @@
 
 <style>
   .switch {
-    display: inline-flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
     gap: 2px;
     padding: 3px;
     border-radius: 999px;
@@ -36,13 +38,14 @@
   button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     padding: 5px 12px;
     border-radius: 999px;
     font-size: 13px;
     font-weight: 500;
     color: var(--muted);
-    transition: background 150ms, color 150ms;
+    transition: background-color 150ms, color 150ms;
   }
 
   button:hover:not(.active) {

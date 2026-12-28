@@ -9,11 +9,15 @@ const TEXT: [string, string[]][] = [
   ['danger', ['page', 'card', 'row']],
   ['on-primary', ['primary', 'primary-hover']],
   ['on-active', ['active']],
+  ['on-nav', ['nav']],
+  ['nav-count', ['nav']],
+  ['on-disc', ['lime-disc']],
   ['on-danger-fill', ['danger-fill']],
   ['on-mark', ['mark']],
   ['focus', ['page', 'card', 'row']],
   ['on-category', ['edit', 'organize', 'to-pdf', 'from-pdf', 'optimize', 'password']],
   ['strong', ['lime', 'pink', 'periwinkle']],
+  ['muted', ['lime']],
 ];
 
 const LINES: [string, string[]][] = [

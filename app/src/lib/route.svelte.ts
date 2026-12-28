@@ -1,6 +1,9 @@
-import type { ToolId } from './tools';
+import type { CategoryId, ToolId } from './tools';
+
+export type View = 'all' | CategoryId | 'workflows';
 
 export const route = $state<{ tool: ToolId | null }>({ tool: null });
+export const home = $state<{ view: View }>({ view: 'all' });
 
 export function enter(tool: ToolId) {
   route.tool = tool;

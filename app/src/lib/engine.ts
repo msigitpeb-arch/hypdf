@@ -237,6 +237,14 @@ export const askToDiscard = () =>
     cancelLabel: 'Stay',
   });
 
+export const askToReplace = () =>
+  ask('The steps in Workflow Builder are not saved.', {
+    title: 'Replace them?',
+    kind: 'warning',
+    okLabel: 'Replace',
+    cancelLabel: 'Keep',
+  });
+
 export const chooseFolder = () => open({ directory: true, title: 'Save the files in' });
 
 /** Asks for a place that fits the order. */

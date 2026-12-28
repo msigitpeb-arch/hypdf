@@ -15,6 +15,9 @@
   --primary-hover: #3F3F46;
   --active: #18181B;
   --on-active: #FFFFFF;
+  --nav: #18181B;
+  --on-nav: #FFFFFF;
+  --nav-count: #FFFFFF;
   --focus: #0051D5;
   --selected: #DBE1FF;
   --success: #166534;
@@ -24,6 +27,9 @@
   --on-danger-fill: #FFFFFF;
   --shadow: 0 8px 24px #18181b26;
   --lime: #D4E472;
+  --lime-disc: #FFFFFF;
+  --on-disc: #18181B;
+  --lime-line: transparent;
   --pink: #F5D0EC;
   --periwinkle: #DBE1FF;
   --paper: #FFFFFF;
@@ -59,6 +65,9 @@
   --primary-hover: #FFC4D9;
   --active: #C8C5CA;
   --on-active: #303033;
+  --nav: #2B2A2A;
+  --on-nav: #E5E2E1;
+  --nav-count: #FFB0CD;
   --focus: #B4C5FF;
   --selected: #1F2A4D;
   --success: #4ADE80;
@@ -68,6 +77,9 @@
   --on-danger-fill: #690005;
   --shadow: 0 8px 24px #00000066;
   --lime: #1C1B1C;
+  --lime-disc: #D4E472;
+  --on-disc: #18181B;
+  --lime-line: #47464B;
   --pink: #1C1B1C;
   --periwinkle: #1C1B1C;
   color-scheme: dark;
