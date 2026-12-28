@@ -34,14 +34,14 @@
 
 <style>
   .row {
-    background: var(--raised);
+    background: var(--row);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 16px;
     padding: 12px;
     display: flex;
     gap: 12px;
     align-items: center;
-    color: var(--muted-raised);
+    color: var(--muted);
   }
 
   .text {
@@ -59,11 +59,13 @@
   }
 
   small {
+    font-family: var(--font-mono);
+    font-weight: 500;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
   .bad {
-    color: #fca5a5;
+    color: var(--danger);
   }
 </style>

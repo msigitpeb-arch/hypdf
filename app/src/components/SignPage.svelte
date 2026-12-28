@@ -52,7 +52,7 @@
   .page {
     position: relative;
     width: 100%;
-    background: #fff;
+    background: var(--paper);
   }
 
   img {

@@ -49,9 +49,9 @@
 
 <style>
   .row {
-    background: var(--raised);
+    background: var(--row);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 16px;
     padding: 8px;
   }
 
@@ -67,7 +67,7 @@
 
   .head > :global(.icon),
   .fixed {
-    color: var(--muted-raised);
+    color: var(--muted);
   }
 
   .fixed {
@@ -81,8 +81,10 @@
   }
 
   .result {
+    font-family: var(--font-mono);
+    font-weight: 500;
     font-size: 12px;
-    color: var(--muted-raised);
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
 
@@ -101,6 +103,6 @@
 
   .error {
     padding: 0 8px 8px 44px;
-    color: #fca5a5;
+    color: var(--danger);
   }
 </style>

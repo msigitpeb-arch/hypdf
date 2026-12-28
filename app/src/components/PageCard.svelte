@@ -68,14 +68,14 @@
     position: relative;
     border: 2px solid var(--line);
     border-radius: 8px;
-    background: var(--page);
-    transition: border-color 0.2s;
+    background: var(--card);
+    transition: border-color 150ms;
   }
 
   .card:hover,
   .card:focus-within,
   .selected {
-    border-color: var(--accent-line);
+    border-color: var(--focus);
   }
 
   .selected {
@@ -84,7 +84,7 @@
 
   .card.removing {
     border-color: var(--danger);
-    background: var(--page);
+    background: var(--card);
   }
 
   .removing :global(img) {
@@ -104,6 +104,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-family: var(--font-mono);
+    font-weight: 500;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
@@ -117,8 +119,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--accent);
-    color: var(--strong);
+    background: var(--active);
+    color: var(--on-active);
   }
 
   .cut {
@@ -129,7 +131,7 @@
     gap: 4px;
     align-items: center;
     padding: 1px 8px;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--strong);
     color: var(--page);
     font-size: 12px;
@@ -137,7 +139,8 @@
   }
 
   .removing .tick {
-    background: #dc2626;
+    background: var(--danger-fill);
+    color: var(--on-danger-fill);
   }
 
   .tools {
@@ -150,7 +153,7 @@
     gap: 6px;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s;
+    transition: opacity 150ms;
   }
 
   .card:hover .tools,
@@ -171,6 +174,7 @@
   }
 
   .tools button:hover {
-    background: var(--accent-hover);
+    background: var(--active);
+    color: var(--on-active);
   }
 </style>

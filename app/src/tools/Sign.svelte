@@ -139,13 +139,13 @@
   .signatures button {
     height: 72px;
     padding: 8px;
-    border-radius: 8px;
-    background: #fff;
+    border-radius: 12px;
+    background: var(--paper);
     border: 2px solid transparent;
   }
 
   .signatures button:hover {
-    border-color: var(--accent-line);
+    border-color: var(--focus);
   }
 
   .signatures .new {

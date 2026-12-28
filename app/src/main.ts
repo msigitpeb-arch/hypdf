@@ -1,7 +1,9 @@
-import '@fontsource/dm-sans/latin-400.css';
-import '@fontsource/dm-sans/latin-500.css';
-import '@fontsource/dm-sans/latin-600.css';
-import '@fontsource/dm-sans/latin-700.css';
+import '@fontsource/red-hat-text/latin-600.css';
+import '@fontsource/radio-canada-big/latin-400.css';
+import '@fontsource/radio-canada-big/latin-500.css';
+import '@fontsource/radio-canada-big/latin-600.css';
+import '@fontsource/spline-sans-mono/latin-500.css';
+import './theme.css';
 import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';

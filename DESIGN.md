@@ -1,309 +1,236 @@
 ---
 name: Hyper PDF
-description: Offline desktop PDF tools with the look of BentoPDF
+description: Offline desktop PDF tools in light and dark themes
 colors:
-  page: "#222222"
-  surface: "#2a2a2a"
-  raised: "#383838"
-  line: "#444444"
-  line-control: "#7a7a7a"
-  text-strong: "#ffffff"
-  text: "#d1d5db"
-  text-muted: "#99a1af"
-  text-muted-raised: "#b4b8c0"
-  accent: "#5b5ff0"
-  accent-hover: "#4f46e5"
-  accent-line: "#6366f1"
-  accent-icon: "#818cf8"
-  link: "#a5b4fc"
-  selected: "#38395c"
-  success: "#4ade80"
-  warning: "#facc15"
-  danger: "#f87171"
-  danger-fill: "#dc2626"
+  light:
+    page: "#F4F5F7"
+    side: "#FFFFFF"
+    card: "#FFFFFF"
+    row: "#F8F9FA"
+    raised: "#EFEFF2"
+    raised-hover: "#E6E7EB"
+    line: "#E4E4E7"
+    control: "#71717A"
+    strong: "#18181B"
+    text: "#18181B"
+    muted: "#52525B"
+    primary: "#18181B"
+    on-primary: "#FFFFFF"
+    primary-hover: "#3F3F46"
+    active: "#18181B"
+    on-active: "#FFFFFF"
+    focus: "#0051D5"
+    selected: "#DBE1FF"
+    success: "#166534"
+    warning: "#92400E"
+    danger: "#BA1A1A"
+    danger-fill: "#BA1A1A"
+    on-danger-fill: "#FFFFFF"
+    lime: "#D4E472"
+    pink: "#F5D0EC"
+    periwinkle: "#DBE1FF"
+  dark:
+    page: "#0E0E0E"
+    side: "#141313"
+    card: "#1C1B1C"
+    row: "#201F20"
+    raised: "#2B2A2A"
+    raised-hover: "#353435"
+    line: "#47464B"
+    control: "#919095"
+    strong: "#E5E2E1"
+    text: "#E5E2E1"
+    muted: "#C8C5CB"
+    primary: "#FFB0CD"
+    on-primary: "#640039"
+    primary-hover: "#FFC4D9"
+    active: "#C8C5CA"
+    on-active: "#303033"
+    focus: "#B4C5FF"
+    selected: "#1F2A4D"
+    success: "#4ADE80"
+    warning: "#FBBF24"
+    danger: "#FFB4AB"
+    danger-fill: "#FFB4AB"
+    on-danger-fill: "#690005"
+    lime: "#1C1B1C"
+    pink: "#1C1B1C"
+    periwinkle: "#1C1B1C"
+  shared:
+    paper: "#FFFFFF"
+    mark: "#0051D5"
+    on-mark: "#FFFFFF"
+    edit: "#2563EB"
+    organize: "#15803D"
+    to-pdf: "#DB2777"
+    from-pdf: "#B45309"
+    optimize: "#7C3AED"
+    password: "#0E7490"
+    on-category: "#FFFFFF"
 typography:
   headline:
-    fontFamily: "DM Sans, Segoe UI, system-ui, sans-serif"
-    fontSize: "24px"
-    fontWeight: 700
-    lineHeight: 1.33
+    fontFamily: "'Red Hat Text', 'Segoe UI', system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
+    lineHeight: "36px"
   title:
-    fontFamily: "DM Sans, Segoe UI, system-ui, sans-serif"
+    fontFamily: "'Red Hat Text', 'Segoe UI', system-ui, sans-serif"
     fontSize: "20px"
-    fontWeight: 700
-    lineHeight: 1.4
+    fontWeight: 600
+    lineHeight: "28px"
   card-title:
-    fontFamily: "DM Sans, Segoe UI, system-ui, sans-serif"
+    fontFamily: "'Red Hat Text', 'Segoe UI', system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 600
     lineHeight: 1.5
   body:
-    fontFamily: "DM Sans, Segoe UI, system-ui, sans-serif"
-    fontSize: "16px"
+    fontFamily: "'Radio Canada Big', 'Segoe UI', system-ui, sans-serif"
+    fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "DM Sans, Segoe UI, system-ui, sans-serif"
+    fontFamily: "'Radio Canada Big', 'Segoe UI', system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 500
     lineHeight: 1.43
-  hint:
-    fontFamily: "DM Sans, Segoe UI, system-ui, sans-serif"
+  mono:
+    fontFamily: "'Spline Sans Mono', ui-monospace, monospace"
     fontSize: "12px"
-    fontWeight: 400
-    lineHeight: 1.33
+    fontWeight: 500
 rounded:
-  sm: "4px"
-  md: "8px"
-  lg: "12px"
-  full: "9999px"
-spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
-  2xl: "32px"
-components:
-  button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.text-strong}"
-    typography: "{typography.card-title}"
-    rounded: "{rounded.md}"
-    padding: "12px 32px"
-  button-primary-hover:
-    backgroundColor: "{colors.accent-hover}"
-  button-secondary:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text-strong}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
-    padding: "8px 16px"
-  button-secondary-hover:
-    backgroundColor: "{colors.line}"
-  tool-card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-strong}"
-    rounded: "{rounded.md}"
-    padding: "24px"
-  tool-panel:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
-    padding: "32px"
-    width: "672px"
-  dropzone:
-    backgroundColor: "{colors.page}"
-    rounded: "{rounded.lg}"
-    height: "256px"
-  file-row:
-    backgroundColor: "{colors.raised}"
-    rounded: "{rounded.md}"
-    padding: "12px"
-  input:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text-strong}"
-    rounded: "{rounded.md}"
-    padding: "10px"
+  thumb: "8px"
+  control: "12px"
+  row: "16px"
+  card: "24px"
+  pill: "999px"
 ---
 
 # Design System: Hyper PDF
 
-Visual reference: [BentoPDF](https://github.com/alam00000/bentopdf/) 2.8.12, commit `6436bf4`
-(AGPL-3.0). We follow its look and write our own code. Its name, logo and marketing pages are
-not used.
+Visual reference: [home-light.png](docs/design/home-light.png), [home-dark.png](docs/design/home-dark.png),
+[states-light.png](docs/design/states-light.png), and [states-dark.png](docs/design/states-dark.png).
+The tool grid idea came from BentoPDF.
 
 ## Overview
 
-A grid of tools on a dark grey ground. Pick a tool, drop files, press one button. Every tool
-page has the same order, so learning one teaches all of them.
+A calm desktop workspace with a sidebar on Home and Recent Files, and a single focused panel on tool
+pages. Pick a tool, drop files, press one primary button. Every tool page keeps the same order so
+learning one teaches all of them.
 
 **Key characteristics:**
-- Dark only, neutral grey, one indigo accent
-- Tool grid as the home screen; one centred panel per tool
-- Flat at rest; a card lifts only under the pointer
+- Light and dark themes (`:root` and `:root[data-theme='dark']`), switched from the sidebar
+- Neutral surfaces with colour reserved for category icons, status, and focus
+- Flat at rest; shadows only on floating overlays (`--shadow`)
+- Title Case for tool names and headings
 - The result always says whether anything changed
-
-The interface is in English, like the reference.
 
 ## Colors
 
-Three greys carry the structure. Indigo marks what can be pressed or is selected.
-
-- **Page** (#222222): window, dropzone, thumbnail background.
-- **Surface** (#2a2a2a): cards, panels, dialogs.
-- **Raised** (#383838): inputs, file rows, secondary buttons, card borders.
-- **Line** (#444444): decorative dividers and row borders.
-- **Control line** (#7a7a7a): borders of inputs, checkboxes and the dropzone, on page or
-  surface.
-- **Text**: strong #ffffff, normal #d1d5db, muted #99a1af. On Raised, muted is #b4b8c0.
-- **Accent** (#5b5ff0, hover #4f46e5): primary button. `accent-line` #6366f1 for hover and
-  selection borders, `accent-icon` #818cf8 for tool icons and the focus ring, `link` #a5b4fc.
-- **Status**: success #4ade80, warning #facc15, danger #f87171. Always with an icon and words.
-
-**Changed from the reference, for contrast.** White on BentoPDF's #6366f1 is 4.47:1, so the
-button is one step darker (4.84:1). Its grey-500 hints reach 3.3:1, so hints use #99a1af
-(5.5:1 on Surface). Its control borders are nearly invisible, so controls use #7a7a7a (3.3:1).
+- **Surfaces:** `--page` for the window, `--side` for the sidebar and tool header, `--card` for
+  panels, dialogs, and cards, `--row` for rows inside a card, inputs, and the dropzone, `--raised`
+  and `--raised-hover` for secondary buttons and badges.
+- **Lines:** `--line` for decorative borders; `--control` for borders of inputs, checkboxes, and
+  the dropzone. `--control` is never used for text, because it reaches only 4.43:1 on `--page` in light.
+- **Text:** `--strong` for headings, names, and text on `--raised`; `--text` for body text;
+  `--muted` for secondary text on every surface.
+- **Actions & Selection:** `--primary` / `--on-primary` (`--primary-hover`) for the one main
+  button; `--active` / `--on-active` for the active segment, active tool, and selection ticks;
+  `--focus` for focus rings, links, thumbnail selection borders, and progress bars; `--selected` for
+  selected or dragged-over backgrounds.
+- **Status:** `--success`, `--warning`, `--danger`, plus `--danger-fill` / `--on-danger-fill` for
+  the filled delete badge. Always pair status colour with an icon and words.
+- **Shared across themes:** `--paper` (`#FFFFFF`) for PDF pages and signatures, which are always
+  white; `--mark` (`#0051D5`) and `--on-mark` (`#FFFFFF`) for selection borders, handles, and hover
+  boxes drawn on a white PDF page; category fills (`--edit`, `--organize`, `--to-pdf`, `--from-pdf`,
+  `--optimize`, `--password`) with `--on-category` (`#FFFFFF`) icons; top card fills (`--lime`,
+  `--pink`, `--periwinkle` in light; all `#1C1B1C` in dark).
 
 ## Typography
 
-**Font:** DM Sans 400, 500, 600, 700 (OFL), bundled with the app and never loaded from the
-network. Fallback: Segoe UI, system-ui.
+All fonts are bundled as Latin WOFF2/CSS and never loaded from the network.
 
-- **Headline** (700, 24px): tool page title.
-- **Title** (700, 20px): category header, dialog title.
-- **Card title** (600, 16px): tool name, primary button.
-- **Body** (400, 16px): descriptions, at most 65 characters per line.
-- **Label** (500, 14px): fields, secondary buttons, file details.
-- **Hint** (400, 12px): card subtitle, helper text, page badges.
-
-Page numbers and file sizes use tabular numerals. File names shorten in the middle, so the
-extension and the ending stay visible.
+- **Headings & tool names (`--font-heading`):** Red Hat Text 600. `h1` 28px/36px, `h2` 20px/28px,
+  `h3` 16px.
+- **Body & controls (`--font-body`):** Radio Canada Big 400, 500, 600. Body 15px/1.5; labels and
+  secondary buttons 14px/500; hints 12px or 14px.
+- **Counts & `<kbd>` (`--font-mono`):** Spline Sans Mono 500, 12px, tabular numerals. File names
+  shorten in the middle so the extension and ending stay visible.
 
 ## Layout
 
-Minimum window 900 × 600, default 1200 × 800.
+Default window 1280 × 800, minimum 900 × 600, content max 1280px.
 
-- **Header:** 64px, fixed; 32px app icon, app name and version left; "Update to
-  0.3.0" right once there is a new version, then "Downloading update" and "Restart to update".
-  It opens the update card.
-- **Home:** search field (max 512px, centred, Ctrl+K), then categories. Grid of 5 columns, 4
-  below 1100px, 3 below 960px; gap 24px; content max 1280px.
-- **Form tools** (Merge by file, Split, Compress, Extract): centred panel, 672px.
-- **Page tools** (Merge by page, Split by picking pages, Crop, Delete, Duplicate & Organize,
-  Multi Tool):
-  full width up to 1280px. The thumbnails scroll; toolbar and primary button stay in view.
-- **Workflow:** files left, steps right, full width; one column below 1000px.
+- **Home & Recent Files:** 240px sidebar with search (`Ctrl+K`), categories, recent files, update
+  button above the light/dark switch at the bottom. Three top cards (Workflow Builder, Quick Drop,
+  Recent Files; Quick Drop and Recent Files appear only once they work), then grouped tool cards.
+- **Tool pages:** 64px `--side` header, no sidebar.
+  - **Form tools** (Merge by file, Split, Compress, Extract): centred `--card` panel, 672px.
+  - **Page tools** (Merge by page, Split by picking pages, Crop, Delete, Duplicate & Organize,
+    Multi Tool): full width up to 1280px; thumbnails scroll while toolbar and primary button stay in view.
+  - **Workflow:** files left, steps right, full width; one column below 1000px.
 
 Only finished tools are shown. No "coming soon" cards.
 
-## Elevation & Depth
+## Elevation & Shapes
 
-Depth comes from the three greys.
+- **Elevation:** Flat everywhere except floating elements (UpdateCard, LineEditor), which use
+  `--shadow`. No gradients, glows, or glass.
+- **Radii:** 24px for panels and cards; 16px for rows and dropzone; 12px for controls and icon
+  buttons; 8px for thumbnails and small badges; 999px for chips and `.primary` / `.secondary` text
+  buttons.
+- **Motion:** Transitions 150ms; `prefers-reduced-motion` removes movement. Home cards do not lift on
+  hover; their border becomes `--control`. Focus ring is 2px `--focus` with 2px offset.
 
-- **Card hover:** `0 10px 15px -3px rgba(0,0,0,.2), 0 4px 6px -2px rgba(0,0,0,.1)` with
-  `translateY(-5px)`.
-- **Dialog:** `0 20px 25px -5px rgba(0,0,0,.4)` over `rgba(0,0,0,.75)`.
+**Icons:** Phosphor Regular (MIT) only, white (`--on-category`) on category badges, 20px in buttons.
 
-Everything else is flat. No gradients, glows or glass.
+| Tool | Icon | Tool | Icon |
+|---|---|---|---|
+| Edit PDF | `pencil-simple` | Split PDF | `scissors` |
+| Sign PDF | `signature` | Compress PDF | `lightning` |
+| Page Numbers | `hash` | OCR | `scan` |
+| Header & Footer | `align-top` | Crop PDF | `crop` |
+| Watermark | `stamp` | Extract Pages | `squares-four` |
+| JPG to PDF | `image` | Delete Pages | `trash` |
+| PDF to JPG | `file-jpg` | Duplicate & Organize | `files` |
+| Protect PDF | `lock-simple` | PDF Multi Tool | `stack` |
+| Unlock PDF | `lock-simple-open` | Workflow Builder | `flow-arrow` |
+| Merge PDF | `browsers` | | |
 
-## Shapes
-
-Radius 8px for cards, buttons, inputs and rows; 12px for panels and dropzone; 4px for
-checkboxes; full for round page actions. Borders are 1px; dropzone (dashed) and thumbnails 2px.
-
-**Icons:** Phosphor Regular (MIT) only. 36px on tool cards and dropzone, 20px in buttons.
-
-| Tool | Icon |
-|---|---|
-| Edit PDF | `pencil-simple` |
-| Sign PDF | `signature` |
-| Page Numbers | `hash` |
-| Header & Footer | `align-top` |
-| Watermark | `stamp` |
-| JPG to PDF | `image` |
-| PDF to JPG | `file-jpg` |
-| Protect PDF | `lock-simple` |
-| Unlock PDF | `lock-simple-open` |
-| Merge PDF | `browsers` |
-| Split PDF | `scissors` |
-| Compress PDF | `lightning` |
-| OCR | `scan` |
-| Crop PDF | `crop` |
-| Extract Pages | `squares-four` |
-| Delete Pages | `trash` |
-| Duplicate & Organize | `files` |
-| PDF Multi Tool | `stack` |
-| Workflow Builder | `flow-arrow` |
-
-**App icon:** Fold, from the Hyper PDF Fold kit 1.0: four folded pages in #110927 on #fcf2a7.
-The same icon on light and dark. Keep it square, keep a quarter of its size free around it, and
-put no text or badge on it. The installer shows it on #110927. These two colours belong to the
-icon and the installer; the interface keeps its own palette.
+**App icon:** Fold, from the Hyper PDF Fold kit 1.0: four folded pages in `#110927` on `#fcf2a7`.
+Keep it square with a quarter of its size clear around it and no text or badge.
 
 ## Components
 
-Every control has rest, hover, focus, active and disabled states. Focus is a 2px gap in the
-background colour, then a 2px #818cf8 ring, on keyboard focus only. Disabled is 50% opacity
-with the reason written nearby. Transitions take 200ms; `prefers-reduced-motion` removes
-movement.
+Every control has rest, hover, focus, active, and disabled (50% opacity with reason nearby) states.
 
-### Tool card
-Centred column: icon, name, one-line subtitle. Hover lifts it and turns the border
-`accent-line`. The whole card is one button.
-
-### Tool page
-Always in this order: back link, title, one-sentence description, dropzone or files, options,
-primary button, result.
-
-### Dropzone
-Dashed control line, upload icon, "Click to select files or drag and drop", then "Files stay
-on this computer." While dragging over it: `accent-line` border and Selected background.
-With files loaded it shrinks to an "Add files" button. Files can be dropped anywhere.
-
-### File row
-Drag handle, name, page count and size, page range field ("All pages" when empty), remove
-button. Alt+Up and Alt+Down move the focused row. A locked or damaged file stays in the list
-with a red icon, the reason, and what to do.
-
-### Page thumbnail
-150px wide, 6 per row at the default size, page number badge at the bottom centre. Selected:
-`accent-line` border, Selected background and a check mark. Marked for deletion: red border,
-dimmed page and the word "Delete". Duplicate, rotate and delete appear on hover and focus.
-Click selects, Shift+click selects a range, Ctrl+A all, Delete removes, Ctrl+Z undoes,
-Ctrl+Y redoes, R and Shift+R turn, Ctrl+D duplicates. With several files the badge also names
-the file. An empty page is plain white. A white "New file" tag marks where the next file starts.
-
-### Workflow step
-A file row with drag handle, icon, number and name, what the step leaves ("3 files, 24 pages")
-and a remove button; its settings sit below the name. A step that cannot work gets a red border
-and the reason. Compress and Zip have no handle, because they always run last.
-
-The steps are a list, not the node canvas of the reference: every step follows the one before.
-
-### Segmented control
-Page background, 4px padding; active segment is accent with white text. For two or three
-modes; more use a select. The compression presets are the exception: seeing all five in order of
-size explains them.
-
-### Page editor
-The page fills the width next to a 320px options column that stays in view: file, tools,
-colour and size, undo and redo, list of changes. Lines of text are buttons: `accent-line`
-border on hover and focus, an underline once edited. The field for new text opens under its
-line, and the page shows the new text while typing. Colours for marks: #ffd60a, #30b45a,
-#1f6feb, #d92d20 and #000000.
-
-### Signature
-Made in the options column by drawing, typing or uploading, always shown on white. On the
-page it has an `accent-line` outline on hover and when selected, a round handle at the lower
-right that keeps the proportions, and a remove button at the upper right. Arrow keys move it,
-plus and minus resize it, Delete removes it. Typed names use Marck Script, Caveat or Allura (OFL),
-bundled with the app so that they look the same on every system.
-
-### Progress
-Replaces the primary button in place: step name, bar, "Page 120 of 404", Cancel. The rest of
-the window stays usable. No full-screen loader.
-
-### Result
-Replaces the options after a run. Shows:
-1. New size and old size, and whether the limit was met.
-2. The check: "404 pages checked, 0 problems".
-3. What changed: "No visible changes" or "87 pages have re-encoded scans or photos".
-4. For re-encoded pages, the worst areas, original beside result, lowest quality first.
-5. Losses from the merge report, such as signatures that are no longer valid.
-   Files with the same loss share one line that opens to their names; for signatures it starts open.
-6. Open file, Show in folder, Start over.
-
-If the limit cannot be met, the title says so with the size reached, and the result lists what
-still helps. If a check fails, no file
-is saved and the result names the page and the problem.
-
-### Update card
-Bottom right, 380px wide, once there is a new version: version, one-line summary, what changed, a
-link to the release notes, "Later" and "Update now". That button starts the download: step name,
-"4.2 of 12.0 MB", bar and "Hide". Then "Restart app" closes the app, installs the new version and
-opens it. Nothing downloads or installs without these buttons. "Later" hides the card for a day;
-the header button stays. On tool pages the card would cover the main button, so there it opens
-only from the header.
+- **Tool card:** Icon on category colour, Title Case name, one-line subtitle. Hover sets border to
+  `--control`.
+- **Tool page:** Always in this order: back link (`--focus`), title, one-sentence description,
+  dropzone or files, options, primary button, result.
+- **Dropzone:** Dashed `--control` border on `--row`, upload icon, "Click to select files or drag
+  and drop", "Files stay on this computer." Drag-over/hover uses `--focus` border and `--selected`
+  background. Shrinks to an "Add files" button once files are loaded; files drop anywhere.
+- **File row:** `--row` background, drag handle, name, mono page count and size, range field, remove
+  button. Alt+Up/Down moves the focused row. Locked or damaged files show `--danger` text and how
+  to fix it.
+- **Page thumbnail:** 150px wide on `--card`, `--focus` border and `--selected` fill when selected,
+  `--active` / `--on-active` check badge. Marked for deletion: `--danger` border, dimmed page, and
+  `--danger-fill` / `--on-danger-fill` badge. Duplicate, rotate, and delete appear on hover/focus.
+  Keyboard: Shift+click range, Ctrl+A all, Delete remove, Ctrl+Z/Y undo/redo, R/Shift+R rotate,
+  Ctrl+D duplicate. "New file" badge marks split points.
+- **Workflow step:** File-style `--row` with drag handle, icon, number, name, mono output count, and
+  settings below. Invalid steps get a `--danger` border and reason. Compress and Zip stay last.
+- **Segmented control:** `--row` track, active segment uses `--active` / `--on-active`.
+- **Page editor:** White `--paper` page beside a 320px options column. Text lines and selection
+  boxes use `--mark` (`color-mix(in srgb, var(--mark) 15%, transparent)` fill). PDF ink colours:
+  `#ffd60a`, `#30b45a`, `#1f6feb`, `#d92d20`, `#000000`.
+- **Signature:** Drawn, typed (Marck Script, Caveat, Allura), or uploaded on white `--paper`. Placed
+  signatures use `--mark` outline and `--on-mark` / `--mark` resize handle; arrow keys move, +/-
+  resize, Delete removes.
+- **Progress:** Replaces the primary button in place with step name, `--focus` bar, count, Cancel.
+- **Result:** Replaces options after a run: size/limit check, page comparison check, what changed,
+  worst areas (before/after), grouped losses, Open file, Show in folder, Start over.
+- **Update card:** Floating bottom right (380px, `--card`, `--shadow`), triggered only by buttons.
 
 ### Tool options
 
@@ -312,37 +239,24 @@ only from the header.
 | Sign | Draw, type or image; black or blue; copy to every page |
 | JPG to PDF | Order and rotate; A4, Letter or same as image; margin none, small or large |
 | PDF to JPG | All or chosen pages; JPG or PNG; 96, 150 or 300 DPI |
-| Protect | New password, typed twice; show password |
-| Unlock | The password; show password |
-| Page Numbers | Top or bottom, left, centre or right; format; pages; first number; text size; distance from the edge |
-| Header & Footer | Three texts at the top and three at the bottom, with page number, total and file name; the rest as above |
+| Protect / Unlock | New password twice (or password); show password |
+| Page Numbers | Top/bottom, left/centre/right; format; pages; first number; size; edge distance |
+| Header & Footer | Three top and three bottom texts with page, total and file name; rest as above |
 | OCR | Pages |
 | Watermark | Text; diagonal or straight; size; strength; grey, red or blue; pages |
 | Edit | Edit text, add text, highlight, underline, strike out, rectangle, pen |
 | Merge | By file (range per file) or by page (thumbnails) |
-| Split | Page range, pick pages, even or odd, every page, every N pages, bookmarks; one file or several |
-| Compress | Hyper, Small, Medium, Lossless (default) or Target size with MB/KB; optional zip |
-| Crop | Drag a frame or type margins; this page, chosen pages or all |
-| Extract | Page range; one file or one per page |
-| Delete | Page range or click thumbnails; shows how many pages remain |
+| Split | Page range, pick pages, even/odd, every page, every N pages, bookmarks; one or several |
+| Compress | Hyper, Small, Medium, Lossless (default) or Target size (MB/KB); optional zip |
+| Crop | Drag frame or type margins; this page, chosen pages or all |
+| Extract / Delete | Page range or click thumbnails; Extract: one file or one per page |
 | Duplicate & Organize | Drag, duplicate, rotate, delete, undo |
-| Multi Tool | Several files; organize, empty page, new file here, reverse; one PDF, several or a zip; save selected pages |
+| Multi Tool | Several files; organize, empty page, new file here, reverse; one/several/zip; save selected |
 | Workflow | Merge, keep, delete, rotate, crop, split, compress, zip; save and open by name |
-
-Crop keeps text as text. BentoPDF's options that turn pages into pictures (flattened crop, DPI
-levels) are left out, because nothing may change without being asked for.
 
 ## Do's and Don'ts
 
-### Do:
-- **Do** name the action on the button: "Merge 3 files", not "Process".
-- **Do** say what went wrong and how to fix it: "contract.pdf is locked. Remove its password
-  with Unlock PDF, then add it again."
-- **Do** ask before replacing an existing file, and never write over a source file.
-- **Do** give every drag action a keyboard equivalent.
-
-### Don't:
-- **Don't** use indigo for decoration.
-- **Don't** hide a loss of quality or content behind a success message.
-- **Don't** add marketing sections, FAQs or "How it works" to tool pages.
-- **Don't** load fonts, icons or anything else from the network. New versions are the exception.
+- **Do** name the action on the button ("Merge 3 files"), explain errors with fixes, ask before
+  replacing files, and give every drag action a keyboard equivalent.
+- **Don't** use `--control` for text, add decorative gradients/glows, hide quality loss behind
+  success, or load assets from the network.

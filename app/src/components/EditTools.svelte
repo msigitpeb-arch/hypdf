@@ -59,21 +59,21 @@
     gap: 10px;
     align-items: center;
     padding: 9px 12px;
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--raised);
     font-size: 14px;
     font-weight: 500;
-    transition: background 0.2s;
+    transition: background 150ms;
   }
 
   .modes button:hover {
-    background: var(--line);
+    background: var(--raised-hover);
   }
 
   .modes [aria-pressed='true'],
   .modes [aria-pressed='true']:hover {
-    background: var(--accent);
-    color: var(--strong);
+    background: var(--active);
+    color: var(--on-active);
   }
 
   .size {

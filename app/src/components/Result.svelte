@@ -198,7 +198,7 @@
   }
 
   .toggle {
-    color: var(--link);
+    color: var(--focus);
     text-decoration: underline;
     white-space: nowrap;
   }
