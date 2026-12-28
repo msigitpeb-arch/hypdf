@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Hyper PDF",
   "mainBinaryName": "Hyper PDF",
-  "version": "0.2.11",
+  "version": "0.3.0",
   "identifier": "local.hyperpdf.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -14,12 +14,11 @@
     "windows": [
       {
         "title": "Hyper PDF",
-        "width": 1200,
+        "width": 1280,
         "height": 800,
         "minWidth": 900,
         "minHeight": 600,
-        "theme": "Dark",
-        "backgroundColor": "#222222"
+        "create": false
       }
     ],
     "security": {

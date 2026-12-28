@@ -41,7 +41,8 @@
     width: min(100%, max(240px, (100vh - 250px) * var(--ratio)));
     aspect-ratio: var(--ratio);
     margin: auto;
-    background: #fff;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
   }
 
   img {

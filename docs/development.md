@@ -8,8 +8,10 @@ How to build, test and release Hyper PDF, and how its engine works. The interfac
 - `crates/pdf-engine`: edit text, add marks and signatures, turn images into pages, arrange
   pages, merge, compress, zip, verify, page previews
 - `crates/pdf-cli`: `pdf-tools` command, a thin front end for testing the engine
-- `app/src-tauri`: the desktop app (Tauri v2); thin commands around the engine
-- `app/src`: its interface (Svelte 5), following `DESIGN.md`
+- `app/src-tauri`: the desktop app (Tauri v2); thin commands around the engine, plus `theme.rs`
+  saving the theme choice in `settings.json`
+- `app/src`: its interface (Svelte 5), following `DESIGN.md`, with the home page (`Home.svelte`)
+  and tool pages
 
 ## Setup (Windows)
 
@@ -40,6 +42,8 @@ and an AppImage for x64 Linux (Ubuntu 22.04 or later). To build them on such a c
 `bash scripts/pdfium.sh` first.
 
     cd app && npm run check && npm test
+
+`check` covers types and Svelte warnings. The tests cover the logic in `app/src/lib` and the contrast of both themes.
 
 ## Releasing a version
 

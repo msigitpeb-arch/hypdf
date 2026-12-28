@@ -50,7 +50,7 @@
 
   input,
   select {
-    background: var(--surface);
+    background: var(--card);
     font-size: 14px;
     padding: 6px 10px;
   }

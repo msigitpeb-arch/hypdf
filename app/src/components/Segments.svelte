@@ -16,10 +16,10 @@
 <style>
   .segments {
     display: inline-flex;
-    background: var(--page);
+    background: var(--row);
     box-shadow: inset 0 0 0 1px var(--line);
     padding: 4px;
-    border-radius: 8px;
+    border-radius: 12px;
     justify-self: start;
   }
 
@@ -27,8 +27,8 @@
     font-size: 14px;
     font-weight: 500;
     padding: 6px 16px;
-    border-radius: 6px;
-    transition: background 0.2s;
+    border-radius: 8px;
+    transition: background 150ms;
   }
 
   button:hover {
@@ -37,7 +37,7 @@
 
   [aria-pressed='true'],
   [aria-pressed='true']:hover {
-    background: var(--accent);
-    color: var(--strong);
+    background: var(--active);
+    color: var(--on-active);
   }
 </style>

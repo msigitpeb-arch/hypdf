@@ -83,7 +83,7 @@
     position: absolute;
     padding: 0;
     border: 0;
-    outline: 2px solid var(--accent-line);
+    outline: 2px solid var(--mark);
     outline-offset: 2px;
     background: #ffffffd9;
     font-family: Arial, Helvetica, sans-serif;
@@ -93,15 +93,15 @@
   }
 
   textarea::selection {
-    background: var(--accent);
-    color: #fff;
+    background: var(--mark);
+    color: var(--on-mark);
   }
 
   p {
     position: absolute;
     padding: 4px 10px;
-    border-radius: 6px;
-    background: var(--surface);
+    border-radius: 8px;
+    background: var(--card);
     font-size: 12px;
     white-space: nowrap;
     pointer-events: none;

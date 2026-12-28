@@ -95,7 +95,7 @@
 
   input {
     width: 130px;
-    background: var(--surface);
+    background: var(--card);
     font-size: 14px;
   }
 
@@ -121,7 +121,7 @@
     top: -6px;
     height: 4px;
     border-radius: 2px;
-    background: var(--icon);
+    background: var(--focus);
   }
 
   .after::after {

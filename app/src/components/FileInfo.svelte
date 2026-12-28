@@ -24,7 +24,7 @@
     {:else if file.problem}
       <small class="bad">Damaged or not a PDF.</small>
     {:else}
-      <small>
+      <small class="stats">
         {plural(file.pages.length, 'page')}, {formatSize(file.size)}{file.signed ? ', signed' : ''}
       </small>
     {/if}
@@ -34,14 +34,14 @@
 
 <style>
   .row {
-    background: var(--raised);
+    background: var(--row);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 16px;
     padding: 12px;
     display: flex;
     gap: 12px;
     align-items: center;
-    color: var(--muted-raised);
+    color: var(--muted);
   }
 
   .text {
@@ -63,7 +63,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .stats {
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
   .bad {
-    color: #fca5a5;
+    color: var(--danger);
   }
 </style>

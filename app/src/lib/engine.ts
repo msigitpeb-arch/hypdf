@@ -237,11 +237,22 @@ export const askToDiscard = () =>
     cancelLabel: 'Stay',
   });
 
+export const askToReplace = () =>
+  ask('The steps in Workflow Builder are not saved.', {
+    title: 'Replace them?',
+    kind: 'warning',
+    okLabel: 'Replace',
+    cancelLabel: 'Keep',
+  });
+
 export const chooseFolder = () => open({ directory: true, title: 'Save the files in' });
 
 /** Asks for a place that fits the order. */
 export const chooseFor = (target: Order['target'], name: string) =>
   target === 'folder' ? chooseFolder() : chooseTarget(name, target === 'zip' ? 'zip' : 'pdf');
+
+export type Theme = 'light' | 'dark';
+export const setTheme = (theme: Theme) => invoke<void>('set_theme', { theme });
 
 export function chooseTarget(name: string, extension: 'pdf' | 'zip' | ImageFormat = 'pdf') {
   const filters = [{ name: extension.toUpperCase(), extensions: [extension] }];
