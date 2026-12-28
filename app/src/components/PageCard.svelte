@@ -68,7 +68,7 @@
     position: relative;
     border: 2px solid var(--line);
     border-radius: 8px;
-    background: var(--card);
+    background: var(--raised);
     transition: border-color 150ms;
   }
 
@@ -84,7 +84,7 @@
 
   .card.removing {
     border-color: var(--danger);
-    background: var(--card);
+    background: var(--raised);
   }
 
   .removing :global(img) {

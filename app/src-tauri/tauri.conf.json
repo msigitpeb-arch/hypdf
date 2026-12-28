@@ -18,8 +18,7 @@
         "height": 800,
         "minWidth": 900,
         "minHeight": 600,
-        "theme": "Dark",
-        "backgroundColor": "#222222"
+        "create": false
       }
     ],
     "security": {

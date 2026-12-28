@@ -63,6 +63,7 @@
     position: relative;
     width: 100%;
     background: var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
   }
 
   img {

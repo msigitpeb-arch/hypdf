@@ -6,5 +6,5 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 5199, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
   build: { target: 'es2022' },
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts'], css: true },
 });
