@@ -79,10 +79,10 @@
     flex-direction: column;
     gap: 12px;
     padding: 20px;
-    background: var(--surface);
+    background: var(--card);
     border: 1px solid var(--control);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px #0006;
+    border-radius: 24px;
+    box-shadow: var(--shadow);
     font-size: 14px;
   }
 
@@ -111,8 +111,8 @@
   .link {
     align-self: start;
     padding: 0;
-    border-radius: 4px;
-    color: var(--link);
+    border-radius: 8px;
+    color: var(--focus);
     text-decoration: underline;
   }
 

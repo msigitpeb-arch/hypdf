@@ -58,13 +58,13 @@
 
   img,
   .paper {
-    border-radius: 2px;
+    border-radius: 8px;
     background: var(--raised);
-    transition: transform 0.2s;
+    transition: transform 150ms;
   }
 
   .paper {
-    background: #fff;
+    background: var(--paper);
   }
 
   .failed {

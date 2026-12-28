@@ -115,7 +115,7 @@
     left: -10px;
     width: 4px;
     border-radius: 2px;
-    background: var(--icon);
+    background: var(--focus);
   }
 
   .after::after {

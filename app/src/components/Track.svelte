@@ -23,8 +23,8 @@
   .track div {
     height: 100%;
     border-radius: 3px;
-    background: var(--icon);
-    transition: width 0.2s;
+    background: var(--focus);
+    transition: width 150ms;
   }
 
   .unknown {

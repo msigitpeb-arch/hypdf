@@ -122,10 +122,10 @@
     display: grid;
     gap: 10px;
     padding: 12px;
-    background: var(--surface);
+    background: var(--card);
     border: 1px solid var(--control);
-    border-radius: 8px;
-    box-shadow: 0 8px 24px #0006;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
   }
 
   .sides {
@@ -140,10 +140,11 @@
   }
 
   .apply {
-    background: var(--accent);
+    background: var(--primary);
+    color: var(--on-primary);
   }
 
   .apply:hover:enabled {
-    background: var(--accent-hover);
+    background: var(--primary-hover);
   }
 </style>

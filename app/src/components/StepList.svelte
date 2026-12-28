@@ -80,7 +80,7 @@
     top: -6px;
     height: 4px;
     border-radius: 2px;
-    background: var(--icon);
+    background: var(--focus);
   }
 
   .after::after {

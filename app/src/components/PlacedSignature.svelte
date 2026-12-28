@@ -101,7 +101,7 @@
 
   .body:hover,
   .selected .body {
-    outline: 2px solid var(--accent-line);
+    outline: 2px solid var(--mark);
   }
 
   img {
@@ -117,8 +117,8 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: var(--strong);
-    border: 2px solid var(--accent-line);
+    background: var(--on-mark);
+    border: 2px solid var(--mark);
     cursor: nwse-resize;
   }
 

@@ -73,9 +73,9 @@
   .panel {
     max-width: 672px;
     margin: auto;
-    background: var(--surface);
-    border: 1px solid var(--raised);
-    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
     padding: 32px 32px 0;
   }
 
@@ -89,15 +89,15 @@
     display: inline-flex;
     gap: 8px;
     align-items: center;
-    color: var(--link);
+    color: var(--focus);
     font-weight: 600;
     padding: 0;
     margin-bottom: 20px;
-    border-radius: 4px;
+    border-radius: 8px;
   }
 
   .back:hover {
-    color: var(--icon);
+    color: var(--strong);
   }
 
   .description {
@@ -116,7 +116,7 @@
   }
 
   .panel .foot {
-    background: var(--surface);
+    background: var(--card);
     margin-bottom: -32px;
     padding-bottom: 32px;
   }

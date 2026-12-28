@@ -9,7 +9,8 @@ Other bundled parts:
 - Leptonica: BSD-2-Clause, http://www.leptonica.org
 - Tauri: MIT or Apache-2.0
 - Svelte: MIT (Svelte-MIT.txt)
-- DM Sans font: SIL Open Font License 1.1 (DM-Sans-OFL.txt)
+- Red Hat Text, Radio Canada Big and Spline Sans Mono fonts: SIL Open Font License 1.1
+  (Red-Hat-Text-OFL.txt, Radio-Canada-Big-OFL.txt, Spline-Sans-Mono-OFL.txt)
 - Marck Script, Caveat and Allura fonts: SIL Open Font License 1.1 (Marck-Script-OFL.txt,
   Caveat-OFL.txt, Allura-OFL.txt)
 - Phosphor Icons: MIT (Phosphor-Icons-MIT.txt)

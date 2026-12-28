@@ -34,12 +34,14 @@
     gap: 12px;
     align-items: center;
     padding: 0 24px;
-    background: var(--page);
+    background: var(--side);
     border-bottom: 1px solid var(--line);
   }
 
   b {
     color: var(--strong);
+    font-family: var(--font-heading);
+    font-weight: 600;
     font-size: 18px;
   }
 

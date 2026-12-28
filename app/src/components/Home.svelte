@@ -64,7 +64,7 @@
     position: relative;
     max-width: 512px;
     margin: 0 auto 8px;
-    color: var(--muted-raised);
+    color: var(--muted);
   }
 
   .search :global(.icon) {
@@ -82,16 +82,18 @@
     position: absolute;
     right: 10px;
     top: 11px;
-    font-family: inherit;
+    font-family: var(--font-mono);
+    font-weight: 500;
     font-size: 12px;
     line-height: 18px;
     border: 1px solid var(--control);
-    border-radius: 4px;
+    border-radius: 8px;
     padding: 3px 6px;
   }
 
   h2 {
     font-size: 20px;
+    line-height: 28px;
     margin: 32px 0 16px;
   }
 
@@ -114,35 +116,29 @@
   }
 
   .card {
-    background: var(--surface);
-    border: 1px solid var(--raised);
-    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
     padding: 24px;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    transition:
-      transform 0.2s,
-      border-color 0.2s,
-      box-shadow 0.2s;
+    transition: border-color 150ms;
   }
 
   .card:hover {
-    transform: translateY(-5px);
-    border-color: var(--accent-line);
-    box-shadow:
-      0 10px 15px -3px #0003,
-      0 4px 6px -2px #0000001a;
+    border-color: var(--control);
   }
 
   .card :global(.icon) {
-    color: var(--icon);
+    color: var(--strong);
     margin-bottom: 12px;
   }
 
   .card b {
     color: var(--strong);
+    font-family: var(--font-heading);
     font-weight: 600;
   }
 
@@ -156,11 +152,5 @@
     text-align: center;
     margin-top: 48px;
     color: var(--muted);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card:hover {
-      transform: none;
-    }
   }
 </style>
