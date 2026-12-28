@@ -8,6 +8,7 @@ mod scans;
 mod score;
 mod shapes;
 mod target;
+mod twins;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -72,13 +73,13 @@ impl Compressed {
 /// Every decoded stream stays byte-identical; only its packing changes.
 pub fn lossless(path: &Path) -> Result<Vec<u8>> {
     let source = std::fs::read(path)?;
-    let packed = with_large_stack(|| lossless::repack(open(path)?))?;
+    let packed = with_large_stack(|| lossless::repack(open(path)?, &Monitor::silent()))?;
     Ok(smaller(packed, source))
 }
 
 /// The same for a PDF that is not saved yet.
-pub fn lossless_bytes(pdf: Vec<u8>) -> Result<Vec<u8>> {
-    let packed = with_large_stack(|| lossless::repack(parse(&pdf)?))?;
+pub fn lossless_bytes(pdf: Vec<u8>, monitor: &Monitor) -> Result<Vec<u8>> {
+    let packed = with_large_stack(|| lossless::repack(parse(&pdf)?, monitor))?;
     Ok(smaller(packed, pdf))
 }
 
@@ -93,7 +94,7 @@ fn smaller(packed: Vec<u8>, source: Vec<u8>) -> Vec<u8> {
 /// Goes only as far as the limit requires: repack without loss, then drop unused font data
 /// and share repeated outlines, and only then re-encode scans and photos.
 pub fn to_limit(pdf: &[u8], limit: SizeLimit, monitor: &Monitor) -> Result<Compressed> {
-    with_large_stack(|| target::fit(repack_open(pdf)?, limit, monitor))
+    with_large_stack(|| target::fit(repack_open(pdf, monitor)?, limit, monitor))
 }
 
 /// Drops unused font data, and stores scans and photos at the quality of `preset`.
@@ -103,13 +104,15 @@ pub fn to_preset(
     container: Container,
     monitor: &Monitor,
 ) -> Result<Compressed> {
-    with_large_stack(|| target::at_quality(repack_open(pdf)?, preset.quality(), container, monitor))
+    with_large_stack(|| {
+        target::at_quality(repack_open(pdf, monitor)?, preset.quality(), container, monitor)
+    })
 }
 
-fn repack_open(pdf: &[u8]) -> Result<Vec<u8>> {
+fn repack_open(pdf: &[u8], monitor: &Monitor) -> Result<Vec<u8>> {
     let doc = parse(pdf)?;
     if doc.needs_password()? || doc.page_count()? == 0 {
         return Err(EngineError::Invalid("the PDF is locked or has no pages".into()));
     }
-    lossless::repack(doc)
+    lossless::repack(doc, monitor)
 }

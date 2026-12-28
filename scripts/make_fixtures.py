@@ -206,6 +206,28 @@ def pictures():
     save(doc, "pictures.pdf", deflate=True)
 
 
+def twins():
+    """The same see-through picture stored again on every page, large and very small in turn, and a
+    different one on the last page."""
+    x, y = np.meshgrid(np.arange(180), np.arange(120))
+    grain = np.random.default_rng(3).normal(0, 12, (120, 180, 3))
+    base = np.stack([x * 1.3, y * 2, 255 - x * 1.2], axis=2)
+    mask = Image.linear_gradient("L").resize((180, 120))
+    doc = pymupdf.open()
+    for number in range(17):
+        shade = 20 if number == 16 else 0
+        picture = Image.fromarray(np.clip(base + grain + shade, 0, 255).astype(np.uint8))
+        picture.putalpha(mask)
+        data = io.BytesIO()
+        picture.save(data, "PNG")
+        single = pymupdf.open()
+        page = single.new_page(width=A4[0], height=A4[1])
+        width = 24 if number % 2 else 300
+        page.insert_image(pymupdf.Rect(72, 72, 72 + width, 72 + width / 1.5), stream=data.getvalue())
+        doc.insert_pdf(single)
+    save(doc, "twins.pdf", deflate=True)
+
+
 EDITED_TEXT = b"""BT /helv 12 Tf 72 700 Td (Harga ) Tj (satuan) Tj 0 0 1 rg ( biru) Tj ET
 BT 0 g /helv 12 Tf 14 TL 72 660 Td [(Kolom) -4000 (100) -3000 (akhir)] TJ (Baris dua)' 3 1 (Baris tiga)" ET
 BT /Span <</ActualText (lain)>> BDC /helv 12 Tf 72 580 Td (tersembunyi) Tj EMC ET
@@ -270,6 +292,7 @@ def main():
     readable_scans()
     outlines()
     pictures()
+    twins()
     editable()
     doc = pymupdf.open()
     doc.new_page().insert_text((72, 100), "rahasia")
