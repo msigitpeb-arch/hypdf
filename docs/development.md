@@ -92,8 +92,8 @@ Each step runs only if the previous one was not enough:
 
 1. Repack streams and objects. No pixel changes.
 2. Drop glyphs no page uses, store repeated outlines once where that saves space, reduce oversized
-   photo masks, store plain images as reversible JPEG 2000. Files with form fields keep whole
-   fonts, since people can still type in them.
+   photo masks, store plain images as reversible JPEG 2000 where every page still looks exactly
+   the same. Files with form fields keep whole fonts, since people can still type in them.
 3. Re-encode scans and photos (not diagrams, screenshots or logos), all to the same worst-area
    quality, down to a level at which small text stays readable.
 4. If the result is still more than 15 percent over the limit, lower that quality a little further.

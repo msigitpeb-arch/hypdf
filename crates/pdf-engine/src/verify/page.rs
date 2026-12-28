@@ -190,6 +190,13 @@ impl Drawn {
     }
 }
 
+/// Whether a page has the same pixels in two versions of a file.
+pub fn draws_alike(before: &PdfDocument, after: &PdfDocument, page: i32) -> Result<bool> {
+    Context::get().disable_icc();
+    let draw = |doc: &PdfDocument| render(&doc.load_pdf_page(page)?, None);
+    Ok(draw(before)? == draw(after)?)
+}
+
 fn render(page: &PdfPage, edited: Option<&EditedPage>) -> Result<Vec<u8>> {
     let mut drawn = Drawn::new(page)?;
     drawn.blank(edited);

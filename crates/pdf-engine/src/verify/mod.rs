@@ -17,6 +17,7 @@ use crate::edit::EditedPages;
 use crate::monitor::{Monitor, Step};
 use crate::{EngineError, Result};
 
+pub(crate) use page::draws_alike;
 use pairs::{match_pages, PagePair, Places};
 use pixels::Allowance;
 pub use pixels::Difference;
