@@ -75,7 +75,7 @@ press_update_linux() {
 
 test_linux() {
   export DISPLAY=:98 WEBKIT_DISABLE_DMABUF_RENDERER=1
-  Xvfb :98 -screen 0 1280x900x24 & sleep 1
+  Xvfb :98 -screen 0 1440x960x24 & sleep 1
   openbox & sleep 1
 
   export XDG_DATA_HOME="$work/appimage-data"

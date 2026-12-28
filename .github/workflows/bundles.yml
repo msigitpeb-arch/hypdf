@@ -77,6 +77,7 @@ jobs:
       - name: Collect the bundles
         run: bash scripts/collect-bundles.sh ${{ matrix.name }}
       - name: Open a PDF in the bundled app
+        timeout-minutes: 10
         run: ${{ matrix.session }} bash .github/smoke-${{ runner.os }}.sh
       - uses: actions/upload-artifact@v7
         with: { name: 'bundles-${{ matrix.name }}', path: target/bundles, if-no-files-found: error }
