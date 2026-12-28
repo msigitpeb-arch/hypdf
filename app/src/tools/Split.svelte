@@ -138,7 +138,6 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    font-variant-numeric: tabular-nums;
   }
 
   li span:first-child {

@@ -155,6 +155,7 @@ All fonts are bundled as Latin WOFF2/CSS and never loaded from the network.
   secondary buttons 14px/500; hints 12px or 14px.
 - **Counts & `<kbd>` (`--font-mono`):** Spline Sans Mono 500, 12px, tabular numerals. File names
   shorten in the middle so the extension and ending stay visible.
+- **Rule:** `--font-mono` is only for numbers, sizes, counts, and key names; sentences and file names use `--font-body`. Use tabular numerals only with it; in the body font they widen the spaces.
 
 ## Layout
 

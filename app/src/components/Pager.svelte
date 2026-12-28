@@ -30,7 +30,6 @@
     gap: 8px;
     margin-top: 16px;
     font-size: 14px;
-    font-variant-numeric: tabular-nums;
   }
 
   input {
