@@ -1,17 +1,7 @@
 <script lang="ts">
   import { getVersion } from '@tauri-apps/api/app';
   import icon from '../assets/icon.png';
-  import { updates } from '../lib/updates.svelte';
-  import Icon from './Icon.svelte';
-  import ThemeSwitch from './ThemeSwitch.svelte';
-
-  updates.start();
-
-  const label = $derived.by(() => {
-    if (updates.stage === 'downloading') return 'Downloading update';
-    if (updates.stage === 'found') return `Update to ${updates.version?.version}`;
-    return 'Restart to update';
-  });
+  import UpdateButton from './UpdateButton.svelte';
 </script>
 
 <header>
@@ -19,12 +9,7 @@
   <b>Hyper PDF</b>
   {#await getVersion() then version}<span class="hint">{version}</span>{/await}
   <div class="actions">
-    {#if updates.version}
-      <button class="secondary" onclick={() => updates.show()}>
-        <Icon name="download-simple" />{label}
-      </button>
-    {/if}
-    <ThemeSwitch />
+    <UpdateButton />
   </div>
 </header>
 

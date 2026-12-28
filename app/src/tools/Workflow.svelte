@@ -10,7 +10,7 @@
   import { Job } from '../lib/job.svelte';
   import { allPages } from '../lib/parts';
   import { parseRanges } from '../lib/ranges';
-  import { draft } from '../lib/saved.svelte';
+  import { draft, openWorkflow } from '../lib/saved.svelte';
   import { findTool } from '../lib/tools';
   import { inOrder, isLast, KINDS, newStep, plan, type Kind } from '../lib/workflow';
 
@@ -73,10 +73,7 @@
       <SavedWorkflows
         steps={$state.snapshot(draft.steps)}
         bind:name={draft.name}
-        open={(workflow) => {
-          draft.steps = workflow.steps.map(newStep);
-          draft.name = workflow.name;
-        }}
+        open={openWorkflow}
       />
       <StepList bind:steps={draft.steps} plan={planned} counted={entries.length > 0} />
       <div class="kinds" role="group" aria-label="Add a step">
