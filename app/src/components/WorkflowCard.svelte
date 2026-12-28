@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enter } from '../lib/route.svelte';
+  import { openFromHome } from '../lib/quickdrop.svelte';
   import { findTool } from '../lib/tools';
   import HeroCard from './HeroCard.svelte';
   import Icon from './Icon.svelte';
@@ -13,7 +13,7 @@
   title={tool.name}
   text={tool.summary}
   background="--lime"
-  onclick={() => enter('workflow')}
+  onclick={() => openFromHome('workflow')}
 >
   <div class="chips" aria-hidden="true">
     {#each chips as chip, index (chip)}
@@ -33,7 +33,7 @@
   }
 
   .chip {
-    padding: 4px 12px;
+    padding: 4px 8px;
     border-radius: 999px;
     background: var(--row);
     border: 1px solid var(--line);

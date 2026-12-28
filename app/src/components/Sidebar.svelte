@@ -2,7 +2,8 @@
   import { getVersion } from '@tauri-apps/api/app';
   import icon from '../assets/icon.png';
   import { SHORTCUT, withShortcut } from '../lib/keys';
-  import { enter, home, type View } from '../lib/route.svelte';
+  import { openFromHome } from '../lib/quickdrop.svelte';
+  import { home, type View } from '../lib/route.svelte';
   import { CATEGORIES, TOOLS, type Tool } from '../lib/tools';
   import Icon from './Icon.svelte';
   import RecentShortcuts from './RecentShortcuts.svelte';
@@ -28,7 +29,7 @@
   }
 
   function searchKey(event: KeyboardEvent) {
-    if (event.key === 'Enter' && query.trim() && firstMatch) enter(firstMatch.id);
+    if (event.key === 'Enter' && query.trim() && firstMatch) openFromHome(firstMatch.id);
   }
 
   function selectView(view: View) {

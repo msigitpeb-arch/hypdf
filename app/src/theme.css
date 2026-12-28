@@ -31,6 +31,7 @@
   --on-disc: #18181B;
   --lime-line: transparent;
   --pink: #F5D0EC;
+  --pink-field: #FDECEF;
   --periwinkle: #DBE1FF;
   --paper: #FFFFFF;
   --mark: #0051D5;
@@ -81,6 +82,7 @@
   --on-disc: #18181B;
   --lime-line: #47464B;
   --pink: #1C1B1C;
+  --pink-field: #201F20;
   --periwinkle: #1C1B1C;
   color-scheme: dark;
 }

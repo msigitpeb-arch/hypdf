@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enter } from '../lib/route.svelte';
+  import { openFromHome } from '../lib/quickdrop.svelte';
   import type { Tool } from '../lib/tools';
   import Icon from './Icon.svelte';
   import ToolTile from './ToolTile.svelte';
@@ -7,7 +7,7 @@
   let { tool }: { tool: Tool } = $props();
 </script>
 
-<button type="button" class="row" onclick={() => enter(tool.id)}>
+<button type="button" class="row" onclick={() => openFromHome(tool.id)}>
   <ToolTile toolId={tool.id} />
   <span class="text">
     <b>{tool.name}</b>

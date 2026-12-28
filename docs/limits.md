@@ -13,6 +13,7 @@
 - Installing an update of the deb package asks for the password of the computer. The AppImage
   updates without it.
 - Saved workflows stay on this computer, in the storage of the app.
+- Recent files keeps up to 200 entries. Files that are opened but not saved are not listed.
 - Editing replaces text line by line and does not move text to the next line. It uses the
   font inside the PDF; letters that font lacks are named and nothing is changed. Vertical
   text, invisible text over scans, and text inside embedded drawings cannot be edited.
