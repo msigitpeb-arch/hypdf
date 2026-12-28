@@ -60,6 +60,7 @@
   .paper {
     border-radius: 8px;
     background: var(--raised);
+    box-shadow: 0 0 0 1px var(--line);
     transition: transform 150ms;
   }
 

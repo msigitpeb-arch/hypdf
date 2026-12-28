@@ -3,6 +3,7 @@
   import icon from '../assets/icon.png';
   import { updates } from '../lib/updates.svelte';
   import Icon from './Icon.svelte';
+  import ThemeSwitch from './ThemeSwitch.svelte';
 
   updates.start();
 
@@ -17,11 +18,14 @@
   <img src={icon} alt="" width="32" height="32" />
   <b>Hyper PDF</b>
   {#await getVersion() then version}<span class="hint">{version}</span>{/await}
-  {#if updates.version}
-    <button class="secondary" onclick={() => updates.show()}>
-      <Icon name="download-simple" />{label}
-    </button>
-  {/if}
+  <div class="actions">
+    {#if updates.version}
+      <button class="secondary" onclick={() => updates.show()}>
+        <Icon name="download-simple" />{label}
+      </button>
+    {/if}
+    <ThemeSwitch />
+  </div>
 </header>
 
 <style>
@@ -45,7 +49,10 @@
     font-size: 18px;
   }
 
-  button {
+  .actions {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 </style>

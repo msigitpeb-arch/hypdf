@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-
-const { readFileSync } = await import(/* @vite-ignore */ 'node:' + 'fs');
-const css: string = readFileSync(new URL('../theme.css', import.meta.url), 'utf8');
+import css from '../theme.css?raw';
 
 const TEXT: [string, string[]][] = [
   ['strong', ['page', 'side', 'card', 'row', 'raised', 'raised-hover', 'selected']],

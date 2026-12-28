@@ -42,6 +42,7 @@
     aspect-ratio: var(--ratio);
     margin: auto;
     background: var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
   }
 
   img {

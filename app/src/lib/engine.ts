@@ -243,6 +243,9 @@ export const chooseFolder = () => open({ directory: true, title: 'Save the files
 export const chooseFor = (target: Order['target'], name: string) =>
   target === 'folder' ? chooseFolder() : chooseTarget(name, target === 'zip' ? 'zip' : 'pdf');
 
+export type Theme = 'light' | 'dark';
+export const setTheme = (theme: Theme) => invoke<void>('set_theme', { theme });
+
 export function chooseTarget(name: string, extension: 'pdf' | 'zip' | ImageFormat = 'pdf') {
   const filters = [{ name: extension.toUpperCase(), extensions: [extension] }];
   return save({ defaultPath: `${name}.${extension}`, filters });

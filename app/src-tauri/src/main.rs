@@ -12,6 +12,7 @@ mod pages;
 mod picks;
 mod produce;
 mod protect;
+mod theme;
 mod updates;
 
 use mimalloc::MiMalloc;
@@ -30,6 +31,7 @@ fn main() {
         .manage(jobs::Jobs::default())
         .manage(pages::Pages::start())
         .manage(updates::Updates::default())
+        .setup(|app| Ok(theme::open_window(app)?))
         .register_asynchronous_uri_scheme_protocol(pages::SCHEME, pages::serve)
         .invoke_handler(tauri::generate_handler![
             files::open_files,
@@ -52,6 +54,7 @@ fn main() {
             updates::download_update,
             updates::install_update,
             updates::show_release_notes,
+            theme::set_theme,
         ])
         .run(tauri::generate_context!());
     if let Err(error) = result {
