@@ -226,6 +226,14 @@ export const TOOLS = new Map(
   CATEGORIES.flatMap(({ tools }) => tools).map((tool) => [tool.id, tool]),
 );
 
+const TOOL_CATEGORIES = new Map<ToolId, CategoryId>(
+  CATEGORIES.flatMap(({ id, tools }) => tools.map((tool) => [tool.id, id])),
+);
+
+export function toolCategory(id: ToolId): CategoryId {
+  return TOOL_CATEGORIES.get(id) ?? 'edit';
+}
+
 export function findTool(id: ToolId): Tool {
   const tool = TOOLS.get(id);
   if (!tool) throw new Error(`unknown tool ${id}`);

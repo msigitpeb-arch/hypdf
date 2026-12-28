@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use tauri::webview::PageLoadEvent;
 use tauri::{window::Color, AppHandle, Manager, Theme, WebviewWindow, WebviewWindowBuilder};
 
+use crate::store::write_json;
+
 const SETTINGS_FILE: &str = "settings.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,17 +48,7 @@ fn read_choice(path: &Path) -> Option<Choice> {
 }
 
 fn write_choice(path: &Path, choice: Choice) -> Result<(), String> {
-    let dir = path.parent().ok_or("settings path has no parent")?;
-    fs::create_dir_all(dir).map_err(|e| format!("could not create settings folder: {e}"))?;
-    let body = serde_json::to_string(&Settings { theme: choice })
-        .map_err(|e| format!("could not encode settings: {e}"))?;
-    let tmp = dir.join(format!("settings.{}.tmp", std::process::id()));
-    fs::write(&tmp, body).map_err(|e| format!("could not write settings: {e}"))?;
-    if let Err(err) = fs::rename(&tmp, path) {
-        let _ = fs::remove_file(&tmp);
-        return Err(format!("could not save settings: {err}"));
-    }
-    Ok(())
+    write_json(path, &Settings { theme: choice }, "settings")
 }
 
 fn bg_color(theme: Theme) -> Color {

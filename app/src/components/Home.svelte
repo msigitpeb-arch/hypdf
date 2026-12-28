@@ -1,12 +1,19 @@
 <script lang="ts">
+  import { history } from '../lib/history.svelte';
   import { home } from '../lib/route.svelte';
   import { CATEGORIES, searchTools, type Category } from '../lib/tools';
+  import RecentCard from './RecentCard.svelte';
+  import RecentFiles from './RecentFiles.svelte';
   import Sidebar from './Sidebar.svelte';
   import ToolPanel from './ToolPanel.svelte';
   import WorkflowCard from './WorkflowCard.svelte';
   import WorkflowList from './WorkflowList.svelte';
 
   let query = $state('');
+
+  $effect(() => {
+    if (!history.loaded) void history.load();
+  });
 
   const wanted = $derived(query.trim());
   const results = $derived(wanted ? searchTools(wanted) : []);
@@ -18,6 +25,8 @@
       return found ? [found] : [];
     });
 </script>
+
+<svelte:window onfocus={() => void history.load()} />
 
 <div class="shell">
   <Sidebar bind:query firstMatch={results[0]?.tools[0]} />
@@ -41,7 +50,10 @@
         <p class="subtitle">Run several steps at once, edit pages, or convert files.</p>
       </header>
       <div class="sections">
-        <WorkflowCard />
+        <div class="hero-cards">
+          <WorkflowCard />
+          <RecentCard />
+        </div>
         {#each panelsById(['edit', 'organize']) as category (category.id)}
           <ToolPanel {category} />
         {/each}
@@ -59,6 +71,8 @@
       <div class="sections">
         <WorkflowList />
       </div>
+    {:else if home.view === 'recent'}
+      <RecentFiles />
     {:else if selected}
       <h1>{selected.name}</h1>
       <div class="sections">
@@ -100,6 +114,18 @@
   .sections {
     display: grid;
     gap: 16px;
+  }
+
+  .hero-cards {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 1099px) {
+    .hero-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .pair {

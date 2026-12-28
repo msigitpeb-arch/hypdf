@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Report } from '../lib/engine';
+  import { history } from '../lib/history.svelte';
   import type { Job } from '../lib/job.svelte';
   import { leave } from '../lib/route.svelte';
   import type { Tool } from '../lib/tools';
@@ -27,9 +29,16 @@
   const showWide = $derived(wide && !job.report);
   let page = $state<HTMLElement>();
 
+  let remembered: Report | null = null;
   $effect(() => page?.focus());
   $effect(() => {
-    if (job.report) scrollTo(0, 0);
+    if (job.report && job.report !== remembered) {
+      remembered = job.report;
+      scrollTo(0, 0);
+      void history.remember(tool.id).catch((error) => console.error(error));
+    } else if (!job.report) {
+      remembered = null;
+    }
   });
 
   async function goBack() {

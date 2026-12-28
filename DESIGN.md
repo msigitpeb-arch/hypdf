@@ -172,6 +172,12 @@ Default window 1280 × 800, minimum 900 × 600, content max 1280px.
 
 Only finished tools are shown. No "coming soon" cards.
 
+## Recent Files
+
+- **Home card:** `--periwinkle` card beside Workflow Builder (`1.1fr` to `1fr`, stacked below 1100px) with `clock-counter-clockwise` disc, up to three recent tool tiles, and "View All".
+- **Sidebar:** "Recent Files" nav row below a divider, followed by up to three compact file shortcuts (24px tile, file name, short description).
+- **Recent Files view:** Search field and "Clear List" button in the header, category filter pills, and one `--card` panel per local calendar day (`Today`, `Yesterday`, `Earlier This Week`, `Older`). Missing files use a `--danger` border and offer "Find File" and "Remove".
+
 ## Elevation & Shapes
 
 - **Elevation:** Flat everywhere except floating elements (UpdateCard, LineEditor), which use

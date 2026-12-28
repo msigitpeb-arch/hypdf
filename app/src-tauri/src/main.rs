@@ -2,8 +2,10 @@
 
 mod compression;
 mod editing;
+mod entries;
 mod export;
 mod files;
+mod history;
 mod images;
 mod jobs;
 mod ocr;
@@ -12,6 +14,7 @@ mod pages;
 mod picks;
 mod produce;
 mod protect;
+mod store;
 mod theme;
 mod updates;
 
@@ -27,6 +30,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(files::Files::default())
+        .manage(history::History::default())
         .manage(images::Pictures::default())
         .manage(jobs::Jobs::default())
         .manage(pages::Pages::start())
@@ -50,6 +54,12 @@ fn main() {
             protect::check_password,
             jobs::cancel,
             jobs::show_result,
+            history::remember,
+            history::recent_files,
+            history::open_recent,
+            history::find_recent,
+            history::forget_recent,
+            history::clear_recent,
             updates::find_update,
             updates::download_update,
             updates::install_update,
