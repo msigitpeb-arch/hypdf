@@ -9,7 +9,7 @@ target/release/pdf-tools verify -r /tmp/merged.pdf crates/pdf-engine/tests/fixtu
   --pdfium "$(find /usr/lib -name libpdfium.so | head -1)"
 
 export DISPLAY=:99 WEBKIT_DISABLE_DMABUF_RENDERER=1
-Xvfb :99 -screen 0 1280x900x24 & sleep 1
+Xvfb :99 -screen 0 1440x960x24 & sleep 1
 openbox & sleep 1
 window() {
   local start=$SECONDS
@@ -21,6 +21,7 @@ window() {
   echo "Window after $((SECONDS - start)) s"
 }
 shot() { sleep "${2:-2}"; import -window root "screens/$1.png"; }
+press() { /usr/bin/python3 .github/press-button.py "$1"; }
 pdf="$PWD/crates/pdf-engine/tests/fixtures/mixed_pages.pdf"
 open_in() {
   xdotool key ctrl+k; xdotool type "$1"; xdotool key Return; shot "$1-tool"
@@ -35,7 +36,7 @@ window
 shot home 5
 open_in multi
 mkdir -p /tmp/saved
-xdotool mousemove 1130 691 click 1; shot save
+press 'Save new PDF'; shot save
 xdotool type --delay 40 /tmp/saved/out; sleep 1; xdotool key Return
 # The saved copy must show exactly the pages of the original.
 for _ in $(seq 30); do [[ -n "$(ls /tmp/saved/*.pdf 2>/dev/null)" ]] && break; sleep 2; done
@@ -47,9 +48,7 @@ hyper-pdf > screens/sign.log 2>&1 &
 app=$!
 window
 sleep 5; open_in sign
-id=$(xdotool search --onlyvisible --name 'Hyper PDF' | head -1)
-xdotool mousemove --window "$id" 943 339 click 1; sleep 1
-xdotool mousemove --window "$id" 1001 423 click 1; xdotool type --delay 40 'Budi Santoso'; shot sign-styles
+press Type; press Name; xdotool type --delay 40 'Budi Santoso'; shot sign-styles
 xdotool key Return; shot sign-placed
 kill -0 "$app" && kill "$app"; wait "$app" || true
 

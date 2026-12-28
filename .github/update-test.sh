@@ -60,22 +60,17 @@ reopened() {
   pgrep -x hyper-pdf; pkill -x hyper-pdf; sleep 2
 }
 
-# Presses "Update now" and then "Restart app", both in the lower right corner of the window.
 press_update_linux() {
-  local window
-  window="$(timeout 90 xdotool search --sync --onlyvisible --name 'Hyper PDF' | head -1)"
   sleep 10; import -window root "screens/$1-card.png"
-  eval "$(xdotool getwindowgeometry --shell "$window")"
-  # Counted from the window, because the title bar shifts its place on the screen.
-  xdotool mousemove --window "$window" "$((WIDTH - 150))" "$((HEIGHT - 64))" click 1
+  /usr/bin/python3 .github/press-button.py 'Update now'
   sleep 5; import -window root "screens/$1-ready.png"
-  xdotool click 1
+  /usr/bin/python3 .github/press-button.py 'Restart app'
   sleep 1; import -window root "screens/$1-pressed.png"
 }
 
 test_linux() {
   export DISPLAY=:98 WEBKIT_DISABLE_DMABUF_RENDERER=1
-  Xvfb :98 -screen 0 1280x900x24 & sleep 1
+  Xvfb :98 -screen 0 1440x960x24 & sleep 1
   openbox & sleep 1
 
   export XDG_DATA_HOME="$work/appimage-data"
