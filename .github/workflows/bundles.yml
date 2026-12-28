@@ -53,8 +53,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev patchelf \
-            libclang-dev libfuse2 xvfb openbox xdotool imagemagick \
-            at-spi2-core gir1.2-atspi-2.0 python3-gi
+            libclang-dev libfuse2 xvfb openbox xdotool imagemagick
       - run: rustup toolchain install stable --profile minimal
       - run: bash scripts/pdfium.sh
       - run: npm ci
@@ -78,6 +77,7 @@ jobs:
       - name: Collect the bundles
         run: bash scripts/collect-bundles.sh ${{ matrix.name }}
       - name: Open a PDF in the bundled app
+        timeout-minutes: 10
         run: ${{ matrix.session }} bash .github/smoke-${{ runner.os }}.sh
       - uses: actions/upload-artifact@v7
         with: { name: 'bundles-${{ matrix.name }}', path: target/bundles, if-no-files-found: error }
